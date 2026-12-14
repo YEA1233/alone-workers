@@ -374,158 +374,101 @@
         </div>
 
         <div id="world-settings-screen" class="screen" style="display:none;">
-            <h2 id="world-settings-title">CREATE WORLD</h2>
-            <div class="setting-item"><span>WORLD NAME</span><input id="world-name" type="text" maxlength="32" placeholder="My World"></div>
-            <div class="setting-item"><span>WORLD TYPE</span><select id="world-type" onchange="updateOverrideAvailability()">
-                <option value="solo">SOLO</option>
-                <option value="public">PUBLIC MULTIPLAYER</option>
-                <option value="private">PRIVATE MULTIPLAYER</option>
-            </select></div>
-
-            <!-- Override Checkbox & Warning Block -->
-            <div
-                style="background: rgba(255,0,0,0.1); border: 1px solid #ff4444; padding: 10px; margin-bottom: 15px; border-radius: 4px; text-align: left;">
-                <label
-                    style="color: #ff4444; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                    <input type="checkbox" id="set-override-limits" onchange="toggleLimitOverride()"> OVERRIDE SLIDER
-                    LIMITS
-                </label>
-                <div id="override-warning"
-                    style="display: none; color: #ffaa00; font-size: 0.8rem; margin-top: 5px; line-height: 1.2;">
-                    ⚠️ WARNING: Removing safety constraints allows ultra-high/low inputs. This can crash your browser,
-                    cause intense lag, or break map generation logic. Proceed with caution.
+            <header class="world-create-header">
+                <button class="menu-btn world-create-back" type="button" onclick="cancelSettings()">BACK</button>
+                <div>
+                    <p class="menu-kicker">MAKE IT YOURS</p>
+                    <h2 id="world-settings-title">WORLD CREATION</h2>
                 </div>
-            </div>
-
-            <div class="settings-wrap" id="settings-fields-container">
-                <!-- Settings items are contained here -->
-                <div class="setting-item" data-setting="res">
-                    <span>RESOURCE DENSITY</span>
-                    <div class="input-control"><input type="range" id="set-res" min="0.2" max="3.0" step="0.2"
-                            value="1.0"></div>
-                </div>
-                <div class="setting-item" data-setting="food">
-                    <span>FORAGING RATE</span>
-                    <div class="input-control"><input type="range" id="set-food" min="0.2" max="3.0" step="0.2"
-                            value="1.0"></div>
-                </div>
-                <div class="setting-item" data-setting="day">
-                    <span>DAY LENGTH</span>
-                    <div class="input-control"><input type="range" id="set-day" min="0.5" max="4.0" step="0.5"
-                            value="1.0"></div>
-                </div>
-                <div class="setting-item" data-setting="night">
-                    <span>NIGHT LENGTH</span>
-                    <div class="input-control"><input type="range" id="set-night" min="0.5" max="4.0" step="0.5"
-                            value="1.0"></div>
-                </div>
-                <div class="setting-item" data-setting="hunger">
-                    <span>HUNGER SPEED</span>
-                    <div class="input-control"><input type="range" id="set-hunger" min="0.2" max="2.0" step="0.2"
-                            value="1.0"></div>
-                </div>
-                <div class="setting-item" data-setting="world-size">
-                    <span>WORLD SIZE</span>
-                    <div class="input-control"><input type="range" id="set-world-size" min="0.75" max="2.0" step="0.25"
-                            value="1.0"></div>
-                </div>
-                <div class="setting-item">
-                    <span>MAP PRESET</span>
-                    <select id="set-map-preset"
-                        style="background:#000; color:white; border:1px solid #444; padding:6px;">
-                        <option value="standard">STANDARD</option>
-                        <option value="inland">INLAND WATERS</option>
-                        <option value="dry">DRY WORLD</option>
-                        <option value="riverlands">RIVERLANDS</option>
-                        <option value="islands">ISLANDS</option>
-                    </select>
-                </div>
-                <div class="setting-item" data-setting="ocean">
-                    <span>OCEAN COVERAGE</span>
-                    <div class="input-control"><input type="range" id="set-ocean" min="0.5" max="1.4" step="0.1"
-                            value="1.0"></div>
-                </div>
-                <div class="setting-item" data-setting="forest">
-                    <span>FOREST DENSITY</span>
-                    <div class="input-control"><input type="range" id="set-forest" min="0.2" max="2.5" step="0.1"
-                            value="1.0"></div>
-                </div>
-                <div class="setting-item" data-setting="mountain">
-                    <span>MOUNTAIN DENSITY</span>
-                    <div class="input-control"><input type="range" id="set-mountain" min="0.2" max="2.5" step="0.1"
-                            value="1.0"></div>
-                </div>
-                <div class="setting-item" data-setting="wildlife">
-                    <span>WILDLIFE</span>
-                    <div class="input-control"><input type="range" id="set-wildlife" min="0" max="3" step="0.25"
-                            value="1.0"></div>
-                </div>
-        <div class="setting-item" data-setting="ruins">
-            <span>RUINS</span>
-            <div class="input-control"><input type="range" id="set-ruins" min="0" max="3" step="0.25" value="1.0"></div>
-        </div>
-        <div class="setting-item" data-setting="winter-days">
-            <span>WINTER LENGTH (DAYS)</span>
-            <div class="input-control"><input type="range" id="set-winter-days" min="0" max="30" step="1" value="8"></div>
-        </div>
-        <div class="setting-item" data-setting="mild-days">
-            <span>MILD SEASON LENGTH (DAYS)</span>
-            <div class="input-control"><input type="range" id="set-mild-days" min="0" max="30" step="1" value="8"></div>
-        </div>
-        <label class="creative-toggle"><input type="checkbox" id="set-caves" checked> CAVES <small>GENERATE CAVE ENTRANCES AND AN UNDERGROUND WORLD</small></label>
-                <div class="setting-item" style="display:block;">
-
-                    <span>WORLD SEED</span>
-
-                    <div style="
-        display:flex;
-        gap:6px;
-        margin-top:6px;
-    ">
-
-                        <input type="text" id="set-world-seed" maxlength="29" placeholder="RANDOM" autocomplete="off"
-                            spellcheck="false" style="
-                flex:1;
-                background:#000;
-                color:#fff;
-                border:1px solid #444;
-                padding:8px;
-                font-family:monospace;
-                text-transform:uppercase;
-            ">
-
-                        <button type="button" class="menu-btn" onclick="randomizeWorldSeed()">
-                            RANDOM
-                        </button>
-                        <div id="seed-status"></div>
-
+                <span class="world-create-mark" aria-hidden="true">✦</span>
+            </header>
+            <div class="world-create-layout">
+                <nav class="world-create-tabs" role="tablist" aria-label="World setup categories">
+                    <button class="world-create-tab active" id="world-rules-tab" type="button" role="tab"
+                        aria-selected="true" aria-controls="world-rules-panel" onclick="setWorldSettingsTab('rules')">
+                        <span class="world-tab-icon" aria-hidden="true">⚙</span>
+                        <span><strong>WORLD RULES</strong><small>Survival, seasons, and game options</small></span>
+                    </button>
+                    <button class="world-create-tab" id="world-generation-tab" type="button" role="tab"
+                        aria-selected="false" aria-controls="world-generation-panel" onclick="setWorldSettingsTab('generation')">
+                        <span class="world-tab-icon" aria-hidden="true">🌎</span>
+                        <span><strong>WORLD GENERATION</strong><small>Terrain, resources, and seed</small></span>
+                    </button>
+                </nav>
+                <section id="world-rules-panel" class="world-create-panel" role="tabpanel"
+                    aria-labelledby="world-rules-tab">
+                    <div class="world-panel-heading">
+                        <div><p class="menu-kicker">HOW YOUR WORLD PLAYS</p><h3>World rules</h3></div>
+                        <div class="difficulty-presets" role="group" aria-label="Gameplay presets">
+                            <button type="button" class="difficulty-preset" data-preset="relaxed" onclick="applyWorldPreset('relaxed')">RELAXED</button>
+                            <button type="button" class="difficulty-preset active" data-preset="standard" onclick="applyWorldPreset('standard')">STANDARD</button>
+                            <button type="button" class="difficulty-preset" data-preset="harsh" onclick="applyWorldPreset('harsh')">HARSH</button>
+                        </div>
                     </div>
-
-                    <small style="
-        display:block;
-        color:#888;
-        margin-top:5px;
-    ">
-                        Enter a seed to recreate a world.
-                    </small>
-
-                </div>
-                <label class="creative-toggle"><input type="checkbox" id="set-creative"> CHEATS <small>FREE CRAFTING,
-                        BUILDING, AND INVULNERABILITY</small></label>
-                <div id="room-creation-settings" style="display:none; border-top:1px solid #333; padding-top:12px;">
-                    <label class="creative-toggle"><input type="checkbox" id="set-first-person-3d"> SECRET 3D FIRST-PERSON MODE <small>ENABLE FOR EVERY PLAYER IN THIS WORLD</small></label>
-                    <div class="setting-item"><span>PLAYER INVENTORY FILE</span><input id="room-save-file-input" type="file"
-                            accept=".save,application/json"
-                            style="max-width:200px; background:#000; color:white; border:1px solid #444; padding:6px;">
+                    <div class="world-options-grid">
+                        <label class="world-option world-select-option"><span>WORLD TYPE</span><select id="world-type" onchange="updateOverrideAvailability()">
+                            <option value="solo">SOLO</option>
+                            <option value="public">PUBLIC MULTIPLAYER</option>
+                            <option value="private">PRIVATE MULTIPLAYER</option>
+                        </select></label>
+                        <label class="world-option" data-setting="day"><span>DAY LENGTH</span><input type="range" id="set-day" min="0.5" max="4.0" step="0.5" value="1.0"><output for="set-day">1×</output></label>
+                        <label class="world-option" data-setting="night"><span>NIGHT LENGTH</span><input type="range" id="set-night" min="0.5" max="4.0" step="0.5" value="1.0"><output for="set-night">1×</output></label>
+                        <label class="world-option" data-setting="hunger"><span>HUNGER SPEED</span><input type="range" id="set-hunger" min="0.2" max="2.0" step="0.2" value="1.0"><output for="set-hunger">1×</output></label>
+                        <label class="world-option" data-setting="wildlife"><span>WILDLIFE</span><input type="range" id="set-wildlife" min="0" max="3" step="0.25" value="1.0"><output for="set-wildlife">1×</output></label>
+                        <label class="world-option" data-setting="winter-days"><span>WINTER LENGTH</span><input type="range" id="set-winter-days" min="0" max="30" step="1" value="8"><output for="set-winter-days">8 days</output></label>
+                        <label class="world-option" data-setting="mild-days"><span>MILD SEASON LENGTH</span><input type="range" id="set-mild-days" min="0" max="30" step="1" value="8"><output for="set-mild-days">8 days</output></label>
                     </div>
-                    <div id="creation-code-preview"
-                        style="color:var(--gold); font-size:0.65rem; text-align:center; margin-top:8px;"></div>
-                    <div id="creation-status"
-                        style="color:#ff4444; font-size:0.65rem; text-align:center; margin-top:8px;"></div>
-                </div>
+                    <div class="world-toggle-grid">
+                        <label class="world-toggle"><input type="checkbox" id="set-caves" checked><span><strong>CAVES</strong><small>Generate underground entrances and a cave world</small></span></label>
+                        <label class="world-toggle"><input type="checkbox" id="set-creative"><span><strong>CHEATS</strong><small>Free crafting, building, and invulnerability</small></span></label>
+                    </div>
+                    <div id="set-override-wrap" class="override-option">
+                        <label><input type="checkbox" id="set-override-limits" onchange="toggleLimitOverride()"> EXPANDED SLIDER LIMITS</label>
+                        <p id="override-warning" hidden>Extreme values can cause lag or unstable world generation. Use with care.</p>
+                    </div>
+                    <div id="room-creation-settings" class="room-creation-options" style="display:none;">
+                        <label class="world-toggle"><input type="checkbox" id="set-first-person-3d"><span><strong>3D FIRST-PERSON MODE</strong><small>Enable for every player in this world</small></span></label>
+                        <label class="world-option file-option"><span>PLAYER INVENTORY FILE</span><input id="room-save-file-input" type="file" accept=".save,application/json"></label>
+                        <div id="creation-code-preview" class="creation-message"></div>
+                        <div id="creation-status" class="creation-message"></div>
+                    </div>
+                </section>
+                <section id="world-generation-panel" class="world-create-panel" role="tabpanel"
+                    aria-labelledby="world-generation-tab" hidden>
+                    <div class="world-panel-heading">
+                        <div><p class="menu-kicker">SHAPE THE LAND</p><h3>World generation</h3></div>
+                        <label class="world-preset-select">MAP STYLE
+                            <select id="set-map-preset">
+                                <option value="standard">STANDARD</option>
+                                <option value="inland">INLAND WATERS</option>
+                                <option value="dry">DRY WORLD</option>
+                                <option value="riverlands">RIVERLANDS</option>
+                                <option value="islands">ISLANDS</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="world-options-grid">
+                        <label class="world-option" data-setting="world-size"><span>WORLD SIZE</span><input type="range" id="set-world-size" min="0.75" max="2.0" step="0.25" value="1.0"><output for="set-world-size">1×</output></label>
+                        <label class="world-option" data-setting="res"><span>RESOURCE DENSITY</span><input type="range" id="set-res" min="0.2" max="3.0" step="0.2" value="1.0"><output for="set-res">1×</output></label>
+                        <label class="world-option" data-setting="food"><span>FORAGING RATE</span><input type="range" id="set-food" min="0.2" max="3.0" step="0.2" value="1.0"><output for="set-food">1×</output></label>
+                        <label class="world-option" data-setting="ocean"><span>OCEAN COVERAGE</span><input type="range" id="set-ocean" min="0.5" max="1.4" step="0.1" value="1.0"><output for="set-ocean">1×</output></label>
+                        <label class="world-option" data-setting="forest"><span>FOREST DENSITY</span><input type="range" id="set-forest" min="0.2" max="2.5" step="0.1" value="1.0"><output for="set-forest">1×</output></label>
+                        <label class="world-option" data-setting="mountain"><span>MOUNTAIN DENSITY</span><input type="range" id="set-mountain" min="0.2" max="2.5" step="0.1" value="1.0"><output for="set-mountain">1×</output></label>
+                        <label class="world-option" data-setting="ruins"><span>RUINS</span><input type="range" id="set-ruins" min="0" max="3" step="0.25" value="1.0"><output for="set-ruins">1×</output></label>
+                    </div>
+                    <div class="world-seed-option">
+                        <label for="set-world-seed">WORLD SEED <small>Use a seed to recreate the same world.</small></label>
+                        <input type="text" id="set-world-seed" maxlength="29" placeholder="RANDOM" autocomplete="off" spellcheck="false">
+                        <button type="button" class="menu-btn" onclick="randomizeWorldSeed()">RANDOMIZE</button>
+                        <span id="seed-status" role="status"></span>
+                    </div>
+                </section>
             </div>
-            <button class="menu-btn primary" onclick="confirmSettings()">START SURVIVAL</button>
-            <button class="menu-btn" onclick="cancelSettings()">BACK</button>
+            <footer class="world-create-footer">
+                <label for="world-name">WORLD NAME</label>
+                <input id="world-name" type="text" maxlength="32" placeholder="My World">
+                <button class="menu-btn primary" type="button" onclick="confirmSettings()">CREATE WORLD <span aria-hidden="true">→</span></button>
+            </footer>
         </div>
 
         <div id="room-browser-screen" class="screen" style="display:none;">

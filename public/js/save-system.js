@@ -219,9 +219,15 @@
             setupCreativePanel();
             document.getElementById('save-file-input').addEventListener('change', handleSaveFile);
             document.getElementById('set-world-seed').addEventListener('input', handleSeedInput);
-            const settingsFields = document.getElementById('settings-fields-container');
-            settingsFields.addEventListener('input', () => { seedSettingsLocked = false; });
-            settingsFields.addEventListener('change', () => { seedSettingsLocked = false; });
+            const worldSettingsScreen = document.getElementById('world-settings-screen');
+            worldSettingsScreen.addEventListener('input', event => {
+                if (event.target.id !== 'set-world-seed') seedSettingsLocked = false;
+                updateWorldOptionValues();
+            });
+            worldSettingsScreen.addEventListener('change', event => {
+                if (event.target.id !== 'set-world-seed') seedSettingsLocked = false;
+                updateWorldOptionValues();
+            });
             updateOverrideAvailability();
             autosaveTimer = setInterval(() => { if (currentState === 'GAME' || currentState === 'PLAYING') saveGame(false, true); }, 60000);
             renderInventory();

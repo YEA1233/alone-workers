@@ -183,12 +183,12 @@
             flex: 0 0 clamp(255px, 25vw, 340px);
             display: flex;
             flex-direction: column;
-            gap: clamp(16px, 2.3vh, 28px);
-            padding: clamp(18px, 2.5vw, 34px) clamp(16px, 2vw, 28px);
+            gap: clamp(10px, 1.8vh, 20px);
+            padding: clamp(14px, 2vw, 26px) clamp(14px, 1.7vw, 24px);
             background: #f5f5ee;
             border-right: 1px solid #bac7b9;
             box-shadow: 8px 0 28px rgba(37, 66, 57, 0.1);
-            overflow-y: auto;
+            overflow: hidden;
             z-index: 1;
         }
 
@@ -222,8 +222,8 @@
 
         .main-menu-actions {
             display: grid;
-            grid-template-columns: minmax(0, 1fr);
-            gap: 8px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 7px;
             width: 100%;
         }
 
@@ -231,7 +231,7 @@
             box-sizing: border-box;
             width: 100%;
             min-width: 0;
-            min-height: 44px;
+            min-height: 40px;
             margin: 0;
             padding: 10px 14px;
             border-color: #c3cec2;
@@ -276,7 +276,7 @@
             flex: 1 1 auto;
             min-width: 0;
             display: grid;
-            grid-template-rows: minmax(0, 1.55fr) minmax(180px, 0.72fr);
+            grid-template-rows: minmax(0, 1.55fr) minmax(0, 0.72fr);
             gap: clamp(12px, 2vw, 24px);
             padding: clamp(14px, 2vw, 26px);
             overflow: hidden;
@@ -361,7 +361,7 @@
             box-sizing: border-box;
             min-height: 0;
             padding: clamp(14px, 1.7vw, 22px);
-            overflow: auto;
+            overflow: hidden;
             border: 1px solid #bac7b9;
             border-radius: 13px;
             background: #f7f7f0;
@@ -2071,6 +2071,468 @@
             color: var(--menu-muted);
         }
 
+        #world-settings-screen {
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: stretch;
+            align-items: stretch;
+            gap: clamp(8px, 1.5vh, 16px);
+            padding: clamp(12px, 2vh, 24px) clamp(14px, 3vw, 48px);
+            overflow: hidden;
+            text-align: left;
+        }
+
+        .world-create-header {
+            display: grid;
+            grid-template-columns: minmax(90px, 1fr) auto minmax(90px, 1fr);
+            align-items: center;
+            min-height: 52px;
+            text-align: center;
+        }
+
+        .world-create-header > div {
+            grid-column: 2;
+        }
+
+        .world-create-header .menu-kicker {
+            margin-bottom: 4px;
+        }
+
+        #world-settings-title {
+            margin: 0;
+            font-size: clamp(1.3rem, 2.5vw, 2rem);
+            letter-spacing: 0.1em;
+        }
+
+        .world-create-back {
+            grid-column: 1;
+            grid-row: 1;
+            justify-self: start;
+            min-width: 90px;
+            margin: 0;
+            padding: 8px 14px;
+        }
+
+        .world-create-mark {
+            grid-column: 3;
+            grid-row: 1;
+            justify-self: end;
+            color: var(--menu-accent);
+            font-size: 1.7rem;
+        }
+
+        .world-create-layout {
+            display: grid;
+            grid-template-columns: minmax(190px, 24%) minmax(0, 1fr);
+            gap: clamp(12px, 2vw, 24px);
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        .world-create-tabs {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .world-create-tab {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            min-height: 78px;
+            padding: 12px 14px;
+            border: 1px solid var(--menu-border);
+            border-radius: 11px;
+            background: var(--menu-panel);
+            color: var(--menu-text);
+            text-align: left;
+            cursor: pointer;
+            transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
+        }
+
+        .world-create-tab:hover,
+        .world-create-tab:focus-visible {
+            border-color: #77967b;
+            transform: translateX(2px);
+        }
+
+        .world-create-tab.active {
+            border-color: var(--menu-accent);
+            background: #dce7dc;
+            box-shadow: inset 3px 0 var(--menu-accent), 0 4px 12px rgba(37, 66, 57, 0.08);
+        }
+
+        .world-tab-icon {
+            display: grid;
+            flex: 0 0 38px;
+            width: 38px;
+            height: 38px;
+            place-items: center;
+            border-radius: 10px;
+            background: #dce7dc;
+            color: var(--menu-accent-dark);
+            font-size: 1.3rem;
+        }
+
+        .world-create-tab strong,
+        .world-create-tab small {
+            display: block;
+        }
+
+        .world-create-tab strong {
+            font-size: 0.72rem;
+            letter-spacing: 0.055em;
+        }
+
+        .world-create-tab small {
+            margin-top: 5px;
+            color: var(--menu-muted);
+            font-size: 0.66rem;
+            line-height: 1.35;
+        }
+
+        .world-create-panel {
+            min-width: 0;
+            min-height: 0;
+            padding: clamp(12px, 2vw, 22px);
+            overflow: hidden;
+            border: 1px solid var(--menu-border);
+            border-radius: 14px;
+            background: var(--menu-panel);
+            box-shadow: 0 10px 30px rgba(37, 66, 57, 0.08);
+        }
+
+        .world-create-panel[hidden] {
+            display: none;
+        }
+
+        .world-panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 48px;
+            margin-bottom: 12px;
+        }
+
+        .world-panel-heading .menu-kicker {
+            margin-bottom: 3px;
+            font-size: 0.58rem;
+        }
+
+        .world-panel-heading h3 {
+            margin: 0;
+            color: var(--menu-accent-dark);
+            font-size: clamp(1rem, 1.7vw, 1.3rem);
+        }
+
+        .difficulty-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .difficulty-preset {
+            min-height: 30px;
+            padding: 5px 9px;
+            border: 1px solid var(--menu-border);
+            border-radius: 7px;
+            background: var(--menu-soft);
+            color: var(--menu-muted);
+            font-size: 0.58rem;
+            font-weight: 800;
+            letter-spacing: 0.035em;
+            cursor: pointer;
+        }
+
+        .difficulty-preset:hover,
+        .difficulty-preset:focus-visible,
+        .difficulty-preset.active {
+            border-color: var(--menu-accent);
+            background: #dce7dc;
+            color: var(--menu-accent-dark);
+        }
+
+        .world-options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: clamp(7px, 1.2vh, 12px);
+        }
+
+        .world-option {
+            display: grid;
+            grid-template-columns: minmax(100px, 1fr) minmax(60px, 1.5fr) 42px;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            min-height: 45px;
+            padding: 7px 10px;
+            border: 1px solid #d5ded3;
+            border-radius: 8px;
+            background: #f0f2eb;
+            color: var(--menu-text);
+        }
+
+        .world-option > span {
+            min-width: 0;
+            font-size: 0.63rem;
+            font-weight: 800;
+            letter-spacing: 0.025em;
+        }
+
+        .world-option input[type="range"] {
+            width: 100%;
+            min-width: 0;
+            accent-color: var(--menu-accent);
+        }
+
+        .world-option output {
+            color: var(--menu-accent-dark);
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .world-select-option select {
+            grid-column: 2 / 4;
+            width: 100%;
+            min-width: 0;
+            padding: 6px 8px;
+            border: 1px solid var(--menu-border);
+            border-radius: 6px;
+            background: #f9faf5;
+            color: var(--menu-text);
+            font-size: 0.72rem;
+        }
+
+        .world-toggle-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .world-toggle {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            padding: 8px 10px;
+            border: 1px solid #d5ded3;
+            border-radius: 8px;
+            background: #f0f2eb;
+            color: var(--menu-text);
+        }
+
+        .world-toggle input,
+        .override-option input {
+            flex: 0 0 auto;
+            accent-color: var(--menu-accent);
+        }
+
+        .world-toggle strong,
+        .world-toggle small {
+            display: block;
+        }
+
+        .world-toggle strong {
+            font-size: 0.66rem;
+            letter-spacing: 0.035em;
+        }
+
+        .world-toggle small {
+            margin-top: 3px;
+            color: var(--menu-muted);
+            font-size: 0.59rem;
+            line-height: 1.3;
+        }
+
+        .override-option {
+            margin-top: 9px;
+            padding: 8px 10px;
+            border: 1px solid #d8c6a9;
+            border-radius: 8px;
+            background: #f7f0e5;
+            color: #594627;
+            font-size: 0.63rem;
+            font-weight: 800;
+        }
+
+        .override-option label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+        }
+
+        .override-option p {
+            margin: 5px 0 0 24px;
+            color: #714c22 !important;
+            font-size: 0.62rem;
+            font-weight: 500;
+            line-height: 1.35;
+        }
+
+        .world-preset-select {
+            display: grid;
+            gap: 4px;
+            color: var(--menu-muted);
+            font-size: 0.56rem;
+            font-weight: 800;
+            letter-spacing: 0.07em;
+        }
+
+        .world-preset-select select {
+            min-width: 140px;
+            padding: 7px 9px;
+            border: 1px solid var(--menu-border);
+            border-radius: 7px;
+            background: #f9faf5;
+            color: var(--menu-text);
+            font: inherit;
+        }
+
+        .world-seed-option {
+            display: grid;
+            grid-template-columns: minmax(110px, 0.65fr) minmax(120px, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            gap: 10px;
+            margin-top: 11px;
+            padding: 10px;
+            border: 1px solid #d5ded3;
+            border-radius: 8px;
+            background: #f0f2eb;
+        }
+
+        .world-seed-option > label {
+            color: var(--menu-text);
+            font-size: 0.67rem;
+            font-weight: 800;
+        }
+
+        .world-seed-option > label small {
+            display: block;
+            margin-top: 3px;
+            color: var(--menu-muted);
+            font-size: 0.58rem;
+            font-weight: 500;
+        }
+
+        .world-seed-option > input {
+            width: 100%;
+            min-width: 0;
+            padding: 8px 9px;
+            border: 1px solid var(--menu-border);
+            border-radius: 6px;
+            background: #f9faf5;
+            color: var(--menu-text);
+            font: 0.75rem ui-monospace, monospace;
+            text-transform: uppercase;
+        }
+
+        .world-seed-option > .menu-btn {
+            min-width: 0;
+            margin: 0;
+            padding: 7px 10px;
+            font-size: 0.62rem;
+        }
+
+        #seed-status {
+            min-width: 0;
+            color: var(--menu-muted);
+            font-size: 0.62rem;
+        }
+
+        .room-creation-options {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 9px;
+        }
+
+        @media (min-width: 701px) {
+            #world-settings-screen.online-world-create #world-rules-panel:not([hidden]) {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(230px, 0.8fr);
+                align-content: start;
+                gap: 8px;
+            }
+
+            #world-settings-screen.online-world-create #world-rules-panel > .world-panel-heading,
+            #world-settings-screen.online-world-create #world-rules-panel > .world-options-grid {
+                grid-column: 1 / -1;
+            }
+
+            #world-settings-screen.online-world-create #world-rules-panel > .world-toggle-grid,
+            #world-settings-screen.online-world-create #world-rules-panel > .override-option {
+                grid-column: 1;
+            }
+
+            #world-settings-screen.online-world-create #room-creation-settings {
+                grid-column: 2;
+                grid-row: 3 / span 2;
+                align-content: start;
+                margin-top: 0;
+            }
+        }
+
+        .file-option {
+            grid-column: 1 / -1;
+        }
+
+        .file-option input {
+            grid-column: 2 / -1;
+            min-width: 0;
+            width: 100%;
+            color: var(--menu-text);
+            font-size: 0.62rem;
+        }
+
+        .creation-message {
+            color: var(--menu-accent-dark);
+            font-size: 0.64rem;
+            text-align: center;
+        }
+
+        .world-create-footer {
+            display: grid;
+            grid-template-columns: auto minmax(130px, 1fr) minmax(190px, 0.38fr);
+            align-items: center;
+            gap: 12px;
+            min-height: 56px;
+            padding-top: 8px;
+            border-top: 1px solid var(--menu-border);
+        }
+
+        .world-create-footer > label {
+            color: var(--menu-text);
+            font-size: 0.67rem;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+        }
+
+        .world-create-footer > input {
+            width: 100%;
+            min-width: 0;
+            padding: 10px 12px;
+            border: 1px solid var(--menu-border);
+            border-radius: 7px;
+            background: #f9faf5;
+            color: var(--menu-text);
+        }
+
+        .world-create-footer > .menu-btn {
+            width: 100%;
+            min-width: 0;
+            margin: 0;
+            padding: 11px 14px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+
         @media (max-width: 600px) {
             .screen:not(#main-menu):not(#farmer-dialog) {
                 padding-left: 12px;
@@ -2080,6 +2542,365 @@
 
             .settings-wrap {
                 width: min(94vw, 500px);
+            }
+        }
+
+        @media (max-width: 700px) {
+            #world-settings-screen {
+                gap: 8px;
+                padding: 10px;
+            }
+
+            .world-create-layout {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto minmax(0, 1fr);
+                gap: 8px;
+            }
+
+            .world-create-tabs {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 7px;
+            }
+
+            .world-create-tab {
+                min-height: 54px;
+                gap: 7px;
+                padding: 7px 9px;
+            }
+
+            .world-tab-icon {
+                flex-basis: 30px;
+                width: 30px;
+                height: 30px;
+                font-size: 1rem;
+            }
+
+            .world-create-tab strong {
+                font-size: 0.59rem;
+            }
+
+            .world-create-tab small {
+                font-size: 0.55rem;
+            }
+
+            .world-create-panel {
+                padding: 9px;
+            }
+
+            .world-options-grid {
+                gap: 6px;
+            }
+
+            .world-option {
+                grid-template-columns: minmax(80px, 1fr) minmax(48px, 1.35fr) 34px;
+                gap: 5px;
+                min-height: 39px;
+                padding: 5px 7px;
+            }
+
+            .world-option > span {
+                font-size: 0.56rem;
+            }
+
+            .world-option output {
+                font-size: 0.61rem;
+            }
+
+            .world-create-footer {
+                grid-template-columns: auto minmax(0, 1fr) minmax(130px, 0.8fr);
+                gap: 7px;
+                min-height: 46px;
+            }
+        }
+
+        @media (max-width: 440px) {
+            .world-create-header {
+                grid-template-columns: 58px 1fr 20px;
+                min-height: 42px;
+            }
+
+            .world-create-back {
+                min-width: 0;
+                padding: 7px 9px;
+                font-size: 0.62rem;
+            }
+
+            #world-settings-title {
+                font-size: 1.1rem;
+            }
+
+            .world-create-mark {
+                font-size: 1.2rem;
+            }
+
+            .world-create-tab {
+                min-height: 48px;
+            }
+
+            .world-create-tab small {
+                display: none;
+            }
+
+            .world-panel-heading {
+                min-height: 32px;
+                gap: 5px;
+                margin-bottom: 5px;
+            }
+
+            .world-panel-heading h3 {
+                font-size: 0.9rem;
+            }
+
+            .difficulty-preset {
+                padding: 4px 5px;
+                font-size: 0.44rem;
+            }
+
+            .world-preset-select select {
+                min-width: 108px;
+            }
+
+            .world-seed-option {
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 6px;
+                margin-top: 7px;
+                padding: 7px;
+            }
+
+            .world-seed-option > label {
+                grid-column: 1 / -1;
+            }
+
+            #seed-status {
+                grid-column: 1 / -1;
+            }
+
+            .world-toggle-grid {
+                gap: 5px;
+                margin-top: 6px;
+            }
+
+            .world-toggle {
+                gap: 5px;
+                padding: 6px;
+            }
+
+            .world-toggle small {
+                font-size: 0.52rem;
+            }
+
+            .override-option {
+                margin-top: 6px;
+                padding: 6px;
+            }
+
+            .world-create-footer {
+                grid-template-columns: minmax(0, 1fr) minmax(120px, 0.9fr);
+                gap: 5px;
+            }
+
+            .world-create-footer > label {
+                display: none;
+            }
+
+            .world-create-footer > .menu-btn {
+                padding: 10px 7px;
+                font-size: 0.66rem;
+            }
+
+            .world-option {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 27px;
+                gap: 4px;
+                min-height: 34px;
+                padding: 4px 5px;
+            }
+
+            .world-option > span {
+                overflow: hidden;
+                font-size: 0.5rem;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .world-option output {
+                font-size: 0.55rem;
+            }
+
+            #world-settings-screen.online-world-create #set-override-wrap {
+                display: none;
+            }
+
+            #world-settings-screen.online-world-create .world-toggle small {
+                display: none;
+            }
+
+            #world-settings-screen.online-world-create .room-creation-options {
+                gap: 4px;
+                margin-top: 5px;
+            }
+
+            #world-settings-screen.online-world-create .creation-message:empty {
+                display: none;
+            }
+
+            #world-settings-screen.online-world-create .file-option {
+                grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+                align-items: center;
+            }
+
+            #world-settings-screen.online-world-create .file-option input {
+                grid-column: 2;
+                max-width: 165px;
+                font-size: 0.55rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            #world-settings-screen.online-world-create .world-options-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 4px;
+            }
+
+            #world-settings-screen.online-world-create .world-option {
+                grid-template-columns: minmax(0, 1fr) 24px;
+                grid-template-rows: auto auto;
+                min-height: 36px;
+                padding: 3px 4px;
+            }
+
+            #world-settings-screen.online-world-create .world-option > span {
+                grid-column: 1 / -1;
+            }
+
+            #world-settings-screen.online-world-create .world-option input {
+                grid-column: 1;
+                grid-row: 2;
+            }
+
+            #world-settings-screen.online-world-create .world-option output {
+                grid-column: 2;
+                grid-row: 2;
+            }
+
+            #world-settings-screen.online-world-create .world-select-option select {
+                grid-column: 1 / -1;
+                grid-row: 2;
+                min-width: 0;
+                padding: 2px;
+                font-size: 0.52rem;
+            }
+        }
+
+        @media (min-width: 701px) and (max-height: 660px) {
+            #world-settings-screen.online-world-create #world-rules-panel:not([hidden]) {
+                gap: 5px;
+            }
+
+            #world-settings-screen.online-world-create .world-options-grid {
+                gap: 4px;
+            }
+
+            #world-settings-screen.online-world-create .room-creation-options {
+                gap: 5px;
+            }
+        }
+
+        @media (min-width: 701px) and (max-width: 900px) and (max-height: 660px) {
+            #world-settings-screen.online-world-create .world-create-panel {
+                padding: 8px;
+            }
+
+            #world-settings-screen.online-world-create .world-panel-heading {
+                min-height: 34px;
+                margin-bottom: 6px;
+            }
+
+            #world-settings-screen.online-world-create #world-rules-panel:not([hidden]) {
+                gap: 3px;
+            }
+
+            #world-settings-screen.online-world-create .world-options-grid {
+                gap: 3px;
+            }
+
+            #world-settings-screen.online-world-create .world-toggle-grid {
+                margin-top: 5px;
+            }
+
+            #world-settings-screen.online-world-create .world-option {
+                min-height: 36px;
+                gap: 5px;
+                padding: 4px 6px;
+            }
+        }
+
+        @media (max-height: 660px) {
+            .menu-sidebar {
+                gap: 8px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+            }
+
+            .menu-brand-mark,
+            #menu-quote {
+                display: none;
+            }
+
+            .menu-brand h1 {
+                font-size: 1.6rem !important;
+            }
+
+            #main-menu .game-version {
+                margin-top: 4px;
+            }
+
+            .main-menu-actions {
+                gap: 5px;
+            }
+
+            .main-menu-actions .menu-btn,
+            .main-menu-actions .menu-btn.primary {
+                min-height: 34px;
+                padding: 6px 8px;
+                font-size: 0.67rem;
+            }
+
+            .menu-home-content {
+                grid-template-rows: minmax(0, 1.2fr) minmax(0, 0.8fr);
+                gap: 8px;
+                padding: 10px;
+            }
+
+            .menu-news-heading {
+                margin-bottom: 5px;
+            }
+
+            .menu-news-grid article {
+                padding: 7px 9px;
+            }
+
+            .world-create-panel {
+                padding-top: 9px;
+                padding-bottom: 9px;
+            }
+
+            .world-panel-heading {
+                min-height: 32px;
+                margin-bottom: 5px;
+            }
+
+            .world-panel-heading .menu-kicker {
+                display: none;
+            }
+
+            .world-option {
+                min-height: 34px;
+            }
+
+            .world-toggle {
+                padding-top: 6px;
+                padding-bottom: 6px;
             }
         }
     

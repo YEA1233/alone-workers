@@ -28,39 +28,29 @@
             const checkbox = document.getElementById('set-override-limits');
             if (document.getElementById('world-type').value !== 'solo') checkbox.checked = false;
             const isOverridden = checkbox.checked;
-            document.getElementById('override-warning').style.display = isOverridden ? 'block' : 'none';
+            const warning = document.getElementById('override-warning');
+            warning.hidden = !isOverridden;
 
-            document.querySelectorAll('.setting-item[data-setting]').forEach(item => {
+            document.querySelectorAll('.world-option[data-setting]').forEach(item => {
                 const key = item.getAttribute('data-setting');
-                const container = item.querySelector('.input-control');
-                const oldInput = container.querySelector('input');
+                const oldInput = item.querySelector('input');
                 const currentValue = oldInput ? oldInput.value : SETTING_METADATA[key].def;
-
-                container.innerHTML = ''; // Wipe out existing control
-
-                const newInput = document.createElement('input');
-                newInput.id = `set-${key}`;
-                newInput.value = currentValue;
-
                 if (isOverridden) {
-                    // Transform into an unrestricted custom numeric text box
-                    newInput.type = 'number';
-                    newInput.step = 'any';
-                    newInput.style.cssText = "background:#000; color:#ff4444; border:1px solid #ff4444; padding:4px; width:80px; text-align:center; font-family:monospace;";
+                    oldInput.type = 'number';
+                    oldInput.step = 'any';
+                    oldInput.removeAttribute('min');
+                    oldInput.removeAttribute('max');
+                    item.classList.add('unrestricted');
                 } else {
-                    // Restore standard restricted ranges safely
-                    newInput.type = 'range';
-                    newInput.min = SETTING_METADATA[key].min;
-                    newInput.max = SETTING_METADATA[key].max;
-                    newInput.step = SETTING_METADATA[key].step;
-
-                    // Re-bind default sanitization boundaries if text input values exceed range bounds
-                    if (Number(currentValue) > SETTING_METADATA[key].max) newInput.value = SETTING_METADATA[key].max;
-                    if (Number(currentValue) < SETTING_METADATA[key].min) newInput.value = SETTING_METADATA[key].min;
+                    oldInput.type = 'range';
+                    oldInput.min = SETTING_METADATA[key].min;
+                    oldInput.max = SETTING_METADATA[key].max;
+                    oldInput.step = SETTING_METADATA[key].step;
+                    oldInput.value = Math.max(SETTING_METADATA[key].min, Math.min(SETTING_METADATA[key].max, Number(currentValue)));
+                    item.classList.remove('unrestricted');
                 }
-
-                container.appendChild(newInput);
             });
+            updateWorldOptionValues();
         }
 
         function updateOverrideAvailability() {
@@ -68,14 +58,13 @@
             if (!checkbox) return;
             const multiplayer = document.getElementById('world-type').value !== 'solo';
             checkbox.disabled = multiplayer;
+            checkbox.title = multiplayer ? 'Expanded slider limits are only available for solo worlds.' : '';
             if (multiplayer && checkbox.checked) {
                 checkbox.checked = false;
                 toggleLimitOverride();
             } else {
                 const warning = document.getElementById('override-warning');
-                if (warning) warning.textContent = multiplayer
-                    ? 'Slider limit overrides are only available for solo worlds.'
-                    : '⚠️ WARNING: Removing safety constraints allows ultra-high/low inputs. This can crash your browser, cause intense lag, or break map generation logic. Proceed with caution.';
+                if (warning) warning.textContent = 'Extreme values can cause lag or unstable world generation. Use with care.';
             }
         }
 

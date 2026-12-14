@@ -1,3 +1,70 @@
+        const WORLD_DIFFICULTY_PRESETS = {
+            relaxed: {
+                'set-day': 1.5, 'set-night': 0.5, 'set-hunger': 0.6,
+                'set-wildlife': 0.5, 'set-winter-days': 6, 'set-mild-days': 10,
+                'set-res': 1.8, 'set-food': 1.8, 'set-world-size': 1,
+                'set-ocean': 1, 'set-forest': 1, 'set-mountain': 0.7, 'set-ruins': 0.5
+            },
+            standard: {
+                'set-day': 1, 'set-night': 1, 'set-hunger': 1,
+                'set-wildlife': 1, 'set-winter-days': 8, 'set-mild-days': 8,
+                'set-res': 1, 'set-food': 1, 'set-world-size': 1,
+                'set-ocean': 1, 'set-forest': 1, 'set-mountain': 1, 'set-ruins': 1
+            },
+            harsh: {
+                'set-day': 0.5, 'set-night': 1.5, 'set-hunger': 1.6,
+                'set-wildlife': 2, 'set-winter-days': 10, 'set-mild-days': 6,
+                'set-res': 0.6, 'set-food': 0.6, 'set-world-size': 1.25,
+                'set-ocean': 1, 'set-forest': 1.5, 'set-mountain': 1.5, 'set-ruins': 1.5
+            }
+        };
+
+        function setWorldSettingsTab(tab) {
+            const generation = tab === 'generation';
+            document.getElementById('world-rules-tab').classList.toggle('active', !generation);
+            document.getElementById('world-generation-tab').classList.toggle('active', generation);
+            document.getElementById('world-rules-tab').setAttribute('aria-selected', String(!generation));
+            document.getElementById('world-generation-tab').setAttribute('aria-selected', String(generation));
+            document.getElementById('world-rules-panel').hidden = generation;
+            document.getElementById('world-generation-panel').hidden = !generation;
+        }
+
+        function updateWorldOptionValues() {
+            document.querySelectorAll('.world-option[data-setting]').forEach(option => {
+                const input = option.querySelector('input');
+                const output = option.querySelector('output');
+                if (!input || !output) return;
+                const value = Number(input.value);
+                if (!Number.isFinite(value)) {
+                    output.textContent = '—';
+                    return;
+                }
+                output.textContent = option.dataset.setting.endsWith('-days')
+                    ? value === 0 ? 'Off' : `${value} days`
+                    : `${Number(value.toFixed(2))}×`;
+            });
+
+            const matchingPreset = Object.entries(WORLD_DIFFICULTY_PRESETS).find(([, values]) =>
+                Object.entries(values).every(([id, value]) =>
+                    Math.abs(Number(document.getElementById(id)?.value) - value) < 0.001
+                )
+            )?.[0];
+            document.querySelectorAll('.difficulty-preset').forEach(button => {
+                button.classList.toggle('active', button.dataset.preset === matchingPreset);
+            });
+        }
+
+        function applyWorldPreset(name) {
+            const preset = WORLD_DIFFICULTY_PRESETS[name];
+            if (!preset) return;
+            for (const [id, value] of Object.entries(preset)) {
+                const input = document.getElementById(id);
+                if (input) input.value = value;
+            }
+            seedSettingsLocked = false;
+            updateWorldOptionValues();
+        }
+
         function showInitialize() {
             document.querySelectorAll('.screen').forEach(screen => screen.style.display = 'none');
             document.getElementById('init-choice').style.display = 'flex';
@@ -10,12 +77,17 @@
             document.getElementById('init-choice').style.display = 'none';
             document.getElementById('world-slots-screen').style.display = 'none';
             document.getElementById('world-settings-screen').style.display = 'flex';
-            document.getElementById('room-creation-settings').style.display = mode === 'online-create' ? 'block' : 'none';
+            document.getElementById('world-settings-screen').classList.toggle('online-world-create', mode === 'online-create');
+            document.getElementById('room-creation-settings').style.display = mode === 'online-create' ? 'grid' : 'none';
             document.getElementById('world-type').value = 'solo';
             document.getElementById('world-name').value = '';
             document.getElementById('set-first-person-3d').checked = false;
             document.getElementById('set-world-seed').value = '';
+            document.getElementById('set-override-limits').checked = false;
+            if (document.querySelector('.world-option.unrestricted')) toggleLimitOverride();
+            setWorldSettingsTab('rules');
             seedSettingsLocked = false;
+            updateWorldOptionValues();
             updateOverrideAvailability();
         }
         function cancelSettings() { resetGame(); }
