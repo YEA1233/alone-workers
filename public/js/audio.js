@@ -128,6 +128,11 @@
                 mob.type === 'greg' && !mob.deathAt && Math.hypot(mobCenter(mob).x - center.x, mobCenter(mob).y - center.y) <= 900
             );
             if (gregNearby) return 'boss';
+            const horseNearby = mobs.some(mob =>
+                mob.type === 'horse' && mob.active && !mob.deathAt &&
+                Math.hypot(mobCenter(mob).x - center.x, mobCenter(mob).y - center.y) <= 1200
+            );
+            if (horseNearby) return 'horse';
             const alphaWolfNearby = mobs.some(mob =>
                 mob.type === 'alpha_wolf' && Math.hypot(mobCenter(mob).x - center.x, mobCenter(mob).y - center.y) <= 900
             );

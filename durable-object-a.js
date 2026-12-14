@@ -30,14 +30,16 @@ const ALPHA_WOLF_SUMMON_HP = 45;
 const ALPHA_WOLF_SUMMON_SPEED = 130;
 const ALPHA_WOLF_SUMMON_DAMAGE = 8;
 const ALPHA_WOLF_SUMMON_BITE_MS = 1400;
+const HORSE_SIZE = 100;
 const WORLD_TOKEN_NODES = {
     ivory: { type: 'ivory_token', icon: '🦷' },
-    wolf: { type: 'wolf_token', icon: '🐺' }
+    wolf: { type: 'wolf_token', icon: '🐺' },
+    horse: { type: 'horse_token', icon: '🐎' }
 };
 const ALPHA_WOLF_SIZE = 100;
 const mobCenter = mob => ({
-    x: mob.x + (mob.type === 'greg' ? GREG_SIZE : MOB_SIZE) / 2,
-    y: mob.y + (mob.type === 'greg' ? GREG_SIZE : MOB_SIZE) / 2
+    x: mob.x + (mob.type === 'greg' ? GREG_SIZE : ['alpha_wolf', 'horse'].includes(mob.type) ? ALPHA_WOLF_SIZE : MOB_SIZE) / 2,
+    y: mob.y + (mob.type === 'greg' ? GREG_SIZE : ['alpha_wolf', 'horse'].includes(mob.type) ? ALPHA_WOLF_SIZE : MOB_SIZE) / 2
 });
 const TICK_INTERVAL_MS = 50;           // 20 ticks per second
 const PERSIST_INTERVAL_MS = 5000;
@@ -266,8 +268,8 @@ export class MyDurableObject {
         this.gregDefeated = false;
         this.gregDefeatedDay = null;
         this.alphaWolfDefeated = false;
-        this.worldTokenInventory = { ivory: 0, wolf: 0 };
-        this.worldTokenDrops = { ivory: false, wolf: false };
+        this.worldTokenInventory = { ivory: 0, wolf: 0, horse: 0 };
+        this.worldTokenDrops = { ivory: false, wolf: false, horse: false };
         this.alphaWolfStartDay = null;
         this.gregArena = null;
         this.gregArenaLocked = false;
@@ -639,11 +641,13 @@ export class MyDurableObject {
             this.alphaWolfDefeated = !!meta.alphaWolfDefeated;
             this.worldTokenInventory = {
                 ivory: meta.worldTokenInventory?.ivory === 1 ? 1 : 0,
-                wolf: meta.worldTokenInventory?.wolf === 1 ? 1 : 0
+                wolf: meta.worldTokenInventory?.wolf === 1 ? 1 : 0,
+                horse: meta.worldTokenInventory?.horse === 1 ? 1 : 0
             };
             this.worldTokenDrops = {
                 ivory: !!meta.worldTokenDrops?.ivory || this.worldTokenInventory.ivory === 1,
-                wolf: !!meta.worldTokenDrops?.wolf || this.worldTokenInventory.wolf === 1
+                wolf: !!meta.worldTokenDrops?.wolf || this.worldTokenInventory.wolf === 1,
+                horse: !!meta.worldTokenDrops?.horse || this.worldTokenInventory.horse === 1
             };
             this.alphaWolfStartDay = Number.isInteger(meta.alphaWolfStartDay) && meta.alphaWolfStartDay >= 9 && meta.alphaWolfStartDay <= 12
                 ? meta.alphaWolfStartDay
@@ -1150,8 +1154,8 @@ export class MyDurableObject {
         this.gregDefeated = false;
         this.gregDefeatedDay = null;
         this.alphaWolfDefeated = false;
-        this.worldTokenInventory = { ivory: 0, wolf: 0 };
-        this.worldTokenDrops = { ivory: false, wolf: false };
+        this.worldTokenInventory = { ivory: 0, wolf: 0, horse: 0 };
+        this.worldTokenDrops = { ivory: false, wolf: false, horse: false };
         this.alphaWolfStartDay = 9 + Math.floor(Math.random() * 4);
         this.gregArena = null;
         this.gregArenaLocked = false;
@@ -1261,6 +1265,9 @@ export class MyDurableObject {
 
         if (action.type === 'cave_enter') return this.actionEnterCave(player, payload);
         if (action.type === 'cave_exit') return this.actionExitCave(player, payload);
+        if (action.type === 'horse_challenge') {
+            return this.withLayer('surface', () => this.actionHorseChallenge(player, payload));
+        }
         if (action.type === 'world_save_export') return this.actionExportWorldSave(player, payload);
         if (action.type === 'world_save_import') return this.actionImportWorldSave(player, payload);
         if (action.type === 'creative_panel') {
@@ -1478,15 +1485,18 @@ export class MyDurableObject {
         const savedTokenInventory = save.worldTokenInventory || save.soloTokenInventory || {};
         this.worldTokenInventory = {
             ivory: savedTokenInventory.ivory === 1 ? 1 : 0,
-            wolf: savedTokenInventory.wolf === 1 ? 1 : 0
+            wolf: savedTokenInventory.wolf === 1 ? 1 : 0,
+            horse: savedTokenInventory.horse === 1 ? 1 : 0
         };
         const savedTokenDrops = save.worldTokenDrops || save.soloTokenDrops || {};
         this.worldTokenDrops = {
             ivory: !!savedTokenDrops.ivory || this.worldTokenInventory.ivory === 1,
-            wolf: !!savedTokenDrops.wolf || this.worldTokenInventory.wolf === 1
+            wolf: !!savedTokenDrops.wolf || this.worldTokenInventory.wolf === 1,
+            horse: !!savedTokenDrops.horse || this.worldTokenInventory.horse === 1
         };
         if (allImportedNodes.some(node => node.type === 'ivory_token')) this.worldTokenDrops.ivory = true;
         if (allImportedNodes.some(node => node.type === 'wolf_token')) this.worldTokenDrops.wolf = true;
+        if (allImportedNodes.some(node => node.type === 'horse_token')) this.worldTokenDrops.horse = true;
         this.alphaWolfStartDay = Number.isInteger(save.alphaWolfStartDay) && save.alphaWolfStartDay >= 9 && save.alphaWolfStartDay <= 12
             ? save.alphaWolfStartDay
             : 9 + Math.floor(Math.random() * 4);
@@ -1510,6 +1520,7 @@ export class MyDurableObject {
             player.x = clamp(savedPlayer.x, 0, this.worldWidth - CELL_SIZE);
             player.y = clamp(savedPlayer.y, 0, this.worldHeight - CELL_SIZE);
         }
+        this.withLayer('surface', () => this.ensureHorseStable());
         this.dirty.meta = true;
         this.rebuildIndexes();
         this.achievementsDisabled = this.achievementsDisabled || !!save.achievementsDisabled || !!this.worldConfig.creative;
@@ -1855,7 +1866,10 @@ export class MyDurableObject {
 
         // Pickups (twigs, berries, flint, acorns, carrots)
         if (target.pickup) {
-            const token = target.type === 'ivory_token' ? 'ivory' : target.type === 'wolf_token' ? 'wolf' : null;
+            const token = target.type === 'ivory_token' ? 'ivory'
+                : target.type === 'wolf_token' ? 'wolf'
+                    : target.type === 'horse_token' ? 'horse'
+                        : null;
             if (token) {
                 if (!this.worldTokenDrops[token] || this.worldTokenInventory[token]) {
                     this.removeNode(target);
@@ -1971,6 +1985,31 @@ export class MyDurableObject {
 
     // ---------- ATTACK (elephants and, later, wolves) ----------
 
+    actionHorseChallenge(player, payload) {
+        if (player.layer !== 'surface') return this.worldError(player, 'The farmer is outside on the surface.');
+        const farmer = this.buildings.find(building => building.id === payload.buildingId && building.type === 'horse_farmer');
+        const gate = this.buildings.find(building => building.stableStructure && building.stableGate);
+        const horse = this.mobs.find(mob => mob.type === 'horse');
+        if (!farmer || !gate || !horse || horse.active || horse.deathAt) {
+            return this.worldError(player, 'The stable is no longer available.');
+        }
+        if (Math.hypot(player.x + 13 - (farmer.x + 20), player.y + 13 - (farmer.y + 20)) > 120) {
+            return this.worldError(player, 'Move closer to the farmer before opening the stable.');
+        }
+
+        this.buildings = this.buildings.filter(building => building.id !== farmer.id && building.id !== gate.id);
+        this.buildingPatchSet.delete(farmer.id);
+        this.buildingPatchSet.delete(gate.id);
+        this.buildingPatchDel.add(farmer.id);
+        this.buildingPatchDel.add(gate.id);
+        this.rebuildBuildingIndex();
+        horse.encounterState = 'mauling';
+        horse.activateAt = Date.now() + 2500;
+        this.dirty.buildings = true;
+        this.dirty.mobs = true;
+        this.announce('The stable gate swings open. The horse mauls the farmer, then turns toward you!', '#b52d36');
+    }
+
     actionAttack(player, payload) {
         const now = Date.now();
         if (now - (player.attackAt || 0) < 200) return;
@@ -1982,7 +2021,7 @@ export class MyDurableObject {
         let best = -1, bestDist = 60;
         this.mobs.forEach((m, i) => {
             if (m.deathAt) return;
-            const mobSize = m.type === 'greg' ? GREG_SIZE : m.type === 'alpha_wolf' ? ALPHA_WOLF_SIZE : MOB_SIZE;
+            const mobSize = m.type === 'greg' ? GREG_SIZE : ['alpha_wolf', 'horse'].includes(m.type) ? ALPHA_WOLF_SIZE : MOB_SIZE;
             const d = Math.hypot(m.x + mobSize / 2 - mx, m.y + mobSize / 2 - my);
             if (d < bestDist) { bestDist = d; best = i; }
         });
@@ -1990,7 +2029,7 @@ export class MyDurableObject {
 
         // You have to be standing next to it (the client walks you there first).
         const target = this.mobs[best];
-        const targetSize = target.type === 'greg' ? GREG_SIZE : target.type === 'alpha_wolf' ? ALPHA_WOLF_SIZE : MOB_SIZE;
+        const targetSize = target.type === 'greg' ? GREG_SIZE : ['alpha_wolf', 'horse'].includes(target.type) ? ALPHA_WOLF_SIZE : MOB_SIZE;
         if (Math.hypot(player.x + 13 - (target.x + targetSize / 2), player.y + 13 - (target.y + targetSize / 2)) > ATTACK_REACH + (targetSize - MOB_SIZE) / 2) return;
         if (target.type === 'greg' && this.activeLayer === 'caves' && this.gregArena) {
             const tileX = Math.floor((player.x + 13) / CELL_SIZE), tileY = Math.floor((player.y + 13) / CELL_SIZE);
@@ -2001,6 +2040,9 @@ export class MyDurableObject {
         }
         if (target.type === 'alpha_wolf' && target.phase !== 'stunned' && !player.ohkoEnabled) {
             return this.worldError(player, 'The Alpha Wolf is protected while its summoned wolves remain.');
+        }
+        if (target.type === 'horse' && !target.active) {
+            return this.worldError(player, 'The horse is still behind the closed stable gate.');
         }
 
         const slotIndex = Number.isInteger(payload.slot) ? payload.slot : (Number.isInteger(player.selected) ? player.selected : null);
@@ -2015,12 +2057,20 @@ export class MyDurableObject {
 
         const mob = this.mobs[best];
         const damage = weapon.type === 'sword' ? 20 : 5;
-        const actualDamage = player.ohkoEnabled
+        let actualDamage = player.ohkoEnabled
             ? 10000
             : mob.type === 'greg' && mob.chargeState !== 'stunned'
                 ? Math.max(1, Math.floor(damage * 0.2))
                 : damage;
+        if (!player.ohkoEnabled && mob.type === 'horse') {
+            actualDamage = Math.max(1, Math.floor(actualDamage * (1 - (mob.damageResistance ?? 0.15))));
+        }
         mob.hp -= actualDamage;
+        if (weapon.type === 'sword' && !mob.deathAt) {
+            mob.bleedLevel = mob.bleedUntil > now ? Math.min(2, (mob.bleedLevel || 0) + 1) : 1;
+            mob.bleedUntil = now + 5000;
+            mob.bleedDamageTimer = 0;
+        }
         if (!this.worldConfig.creative) this.useTool(player, weapon);
 
         if (mob.hp <= 0) {
@@ -2040,6 +2090,11 @@ export class MyDurableObject {
                 this.dirty.meta = true;
                 this.dropWorldToken('wolf', mob.x + ALPHA_WOLF_SIZE / 2, mob.y + ALPHA_WOLF_SIZE / 2);
                 this.announce('The Alpha Wolf has been defeated. Its howls will trouble you no more.', '#2ecc71');
+            } else if (mob.type === 'horse') {
+                mob.deathAt = now;
+                mob.active = false;
+                this.dropWorldToken('horse', mob.x + HORSE_SIZE / 2, mob.y + HORSE_SIZE / 2);
+                this.announce('The possessed horse is defeated. A Horse Token lies nearby.', '#d9b4a1');
             } else {
                 this.mobs.splice(best, 1);
             }
@@ -2096,6 +2151,9 @@ export class MyDurableObject {
 
     actionBreak(player, payload) {
         const target = this.buildings.find(building => building.id === payload.buildingId);
+        if (target?.unbreakable || target?.stableStructure) {
+            return this.worldError(player, 'The stable structure cannot be dismantled.');
+        }
         if (target?.type === 'cave_entrance' || target?.type === 'cave_exit') {
             return this.worldError(player, 'Cave passages cannot be dismantled.');
         }
@@ -2424,8 +2482,95 @@ export class MyDurableObject {
                 this.dirty.meta = true;
             }
         }
+        this.withLayer('surface', () => this.ensureHorseStable());
         this.rebuildIndexes();
         this.spawn = this.findNearestLandSpawn();
+    }
+
+    ensureHorseStable() {
+        if (this.activeLayer !== 'surface' || this.worldTokenDrops.horse || this.worldTokenInventory.horse) return;
+        const horse = this.mobs.find(mob => mob.type === 'horse');
+        const walls = this.buildings.filter(building => building.stableStructure);
+        if (horse && walls.length) return;
+
+        if (walls.length) {
+            const gate = walls.find(building => building.stableGate);
+            if (!horse && gate) {
+                this.mobs.push({
+                    id: crypto.randomUUID(), type: 'horse', emoji: '🐎',
+                    x: gate.x - CELL_SIZE, y: gate.y - CELL_SIZE * 2,
+                    hp: 3000, maxHp: 3000, damageResistance: 0.15,
+                    active: false, encounterState: 'sleeping', chargeState: 'idle',
+                    nextDanceAt: 0, consecutiveHits: 0
+                });
+                this.dirty.mobs = true;
+            }
+            return;
+        }
+
+        const halfSize = 4;
+        const centerX = Math.floor(this.COLS / 2), centerY = Math.floor(this.ROWS / 2);
+        const available = (x, y) => {
+            if (x < 2 || y < 2 || x + halfSize * 2 >= this.COLS - 2 || y + halfSize * 2 + 2 >= this.ROWS - 2) return false;
+            for (let ty = y; ty < y + halfSize * 2; ty++) {
+                for (let tx = x; tx < x + halfSize * 2; tx++) {
+                    if (LIQUIDS.has(this.worldGrid[ty]?.[tx])) return false;
+                }
+            }
+            return !this.buildings.some(building => {
+                const bx = Math.floor(building.x / CELL_SIZE), by = Math.floor(building.y / CELL_SIZE);
+                return bx >= x - 1 && bx < x + halfSize * 2 + 1 &&
+                    by >= y - 1 && by < y + halfSize * 2 + 2;
+            }) && !this.resourceNodes.some(node => {
+                const nx = Math.floor(node.x / CELL_SIZE), ny = Math.floor(node.y / CELL_SIZE);
+                return nx >= x && nx < x + halfSize * 2 && ny >= y && ny < y + halfSize * 2;
+            });
+        };
+        let origin = null;
+        const maxRadius = Math.min(this.COLS, this.ROWS) / 2;
+        for (let radius = 14; radius < maxRadius && !origin; radius++) {
+            const candidates = [
+                [centerX + radius, centerY - halfSize],
+                [centerX - radius, centerY - halfSize],
+                [centerX - halfSize, centerY + radius],
+                [centerX - halfSize, centerY - radius]
+            ];
+            origin = candidates.find(([x, y]) => available(x, y)) || null;
+        }
+        if (!origin) {
+            console.error('Unable to place horse stable: no suitable 8x8 land area was found.');
+            return;
+        }
+
+        const [x, y] = origin;
+        for (let dy = 0; dy < halfSize * 2; dy++) {
+            for (let dx = 0; dx < halfSize * 2; dx++) {
+                if (dx !== 0 && dy !== 0 && dx !== halfSize * 2 - 1 && dy !== halfSize * 2 - 1) continue;
+                const gate = dy === halfSize * 2 - 1 && dx === halfSize;
+                this.buildings.push({
+                    id: crypto.randomUUID(),
+                    x: (x + dx) * CELL_SIZE,
+                    y: (y + dy) * CELL_SIZE,
+                    type: 'wall', hp: 500, maxHp: 500,
+                    stableStructure: true, stableGate: gate, unbreakable: true
+                });
+            }
+        }
+        this.buildings.push({
+            id: crypto.randomUUID(), x: (x + halfSize) * CELL_SIZE,
+            y: (y + halfSize * 2 + 1) * CELL_SIZE,
+            type: 'horse_farmer', stableStructure: true
+        });
+        this.mobs.push({
+            id: crypto.randomUUID(), type: 'horse', emoji: '🐎',
+            x: (x + halfSize - 1) * CELL_SIZE,
+            y: (y + halfSize - 1) * CELL_SIZE,
+            hp: 3000, maxHp: 3000, damageResistance: 0.15,
+            active: false, encounterState: 'sleeping', chargeState: 'idle',
+            nextDanceAt: 0, consecutiveHits: 0
+        });
+        this.dirty.buildings = true;
+        this.dirty.mobs = true;
     }
 
     rebuildLayerBuildingIndex(layer) {
@@ -3412,6 +3557,7 @@ export class MyDurableObject {
             creativeSpeedMult: 1,
             creativeNoclip: false,
             creativeInvulnerable: true,
+            bleedLevel: 0, bleedUntil: 0, bleedDamageTimer: 0, confusedUntil: 0,
             seenMobs: new Map(),
             online: true,
             lastSeen: Date.now()
@@ -3431,6 +3577,8 @@ export class MyDurableObject {
             yaw: Number.isFinite(p.yaw) ? p.yaw : -Math.PI / 2,
             creativeSpeedMult: p.creativeSpeedMult ?? 1, creativeNoclip: !!p.creativeNoclip,
             creativeInvulnerable: p.creativeInvulnerable !== false,
+            bleedLevel: p.bleedLevel || 0, bleedUntil: p.bleedUntil || 0,
+            bleedDamageTimer: p.bleedDamageTimer || 0, confusedUntil: p.confusedUntil || 0,
             layer: p.layer || 'surface', caveEntranceId: p.caveEntranceId || null
         };
     }
@@ -3445,6 +3593,7 @@ export class MyDurableObject {
             x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10,
             hp: p.hp, hunger: p.hunger, bodyHeat: p.bodyHeat, inBoat: p.inBoat, boatId: p.boatId,
             shield: this.sanitizeShield(p.shield),
+            bleedLevel: p.bleedLevel || 0, bleedUntil: p.bleedUntil || 0, confusedUntil: p.confusedUntil || 0,
             layer: p.layer || 'surface', heldLight,
             firstPerson3D: typeof p.firstPerson3D === 'boolean' ? p.firstPerson3D : !!this.worldConfig.firstPerson3D,
             yaw: Number.isFinite(p.yaw) ? p.yaw : -Math.PI / 2
@@ -3462,6 +3611,7 @@ export class MyDurableObject {
             creativeSpeedMult: p.creativeSpeedMult ?? 1,
             creativeNoclip: !!p.creativeNoclip,
             creativeInvulnerable: p.creativeInvulnerable !== false,
+            bleedDamageTimer: p.bleedDamageTimer || 0,
             creativeFreezeTime: this.creativeFreezeTime
         };
     }
@@ -3534,6 +3684,8 @@ export class MyDurableObject {
                 this.movePlayers(dt);
                 this.tickElephants(dt);
                 this.tickAlphaWolves(dt);
+                this.tickHorseBosses(dt, now);
+                this.tickMobBleeds(dt, now);
                 this.tickWolves(dt, now, campfires);
                 this.updateSurvival(dt, now, campfires);
                 this.expireCampfires(now);
@@ -3726,10 +3878,11 @@ export class MyDurableObject {
             if (this.worldLayerForPlayer(player) !== this.activeLayer) continue;
             const input = player.input || {};
             let dx = 0, dy = 0;
-            if (input.up) dy -= 1;
-            if (input.down) dy += 1;
-            if (input.left) dx -= 1;
-            if (input.right) dx += 1;
+            const inverted = player.confusedUntil > Date.now();
+            if (inverted ? input.down : input.up) dy -= 1;
+            if (inverted ? input.up : input.down) dy += 1;
+            if (inverted ? input.right : input.left) dx -= 1;
+            if (inverted ? input.left : input.right) dx += 1;
             if (!dx && !dy) continue;
             const firstPerson = typeof player.firstPerson3D === 'boolean'
                 ? player.firstPerson3D
@@ -3765,7 +3918,7 @@ export class MyDurableObject {
     tickElephants(dt) {
         const players = this.onlinePlayers().filter(player => this.worldLayerForPlayer(player) === this.activeLayer);
         for (const m of this.mobs) {
-            if (m.type === 'wolf' || m.type === 'alpha_wolf') continue;
+            if (m.type === 'wolf' || m.type === 'alpha_wolf' || m.type === 'horse') continue;
 
             const greg = m.type === 'greg';
             if (greg && m.deathAt) {
@@ -4097,6 +4250,153 @@ export class MyDurableObject {
         }
     }
 
+    tickHorseBosses(dt, now) {
+        for (const horse of [...this.mobs]) {
+            if (horse.type !== 'horse') continue;
+            if (horse.deathAt) {
+                if (now >= horse.deathAt + GREG_DEATH_ANIMATION_MS) {
+                    this.mobs.splice(this.mobs.indexOf(horse), 1);
+                    this.dirty.mobs = true;
+                }
+                continue;
+            }
+            if (!horse.active) {
+                if (horse.activateAt && now >= horse.activateAt) {
+                    horse.active = true;
+                    horse.encounterState = 'active';
+                    horse.chargeState = 'idle';
+                    horse.nextDanceAt = now + 10000;
+                    this.announce('The possessed horse is loose!', '#e25a50');
+                    this.dirty.mobs = true;
+                }
+                continue;
+            }
+
+            const players = this.onlinePlayers().filter(player => this.worldLayerForPlayer(player) === this.activeLayer);
+            const center = mobCenter(horse);
+            const nearest = players.map(player => ({
+                player,
+                dx: player.x + 13 - center.x,
+                dy: player.y + 13 - center.y
+            })).map(target => ({ ...target, distance: Math.hypot(target.dx, target.dy) }))
+                .sort((a, b) => a.distance - b.distance)[0];
+
+            if (!horse.danceUntil && now >= (horse.nextDanceAt || now + 10000)) {
+                horse.danceUntil = now + 1400;
+                horse.nextDanceAt = now + 10000;
+                this.announce('The possessed horse begins a strange dance!', '#ad5d75');
+                for (const player of players) {
+                    if (Math.hypot(player.x + 13 - center.x, player.y + 13 - center.y) < 320) {
+                        player.confusedUntil = now + 5000;
+                        this.sendPlayer(player);
+                        this.notify(player, 'CONFUSED — your movement controls are reversed.', '#d19aca');
+                    }
+                }
+            }
+            if (horse.danceUntil) {
+                if (now < horse.danceUntil) continue;
+                horse.danceUntil = 0;
+            }
+            if (!nearest || nearest.distance > 900) continue;
+
+            if (horse.chargeState === 'stunned' || horse.chargeState === 'recover') {
+                horse.chargeTimer = Math.max(0, (horse.chargeTimer || 0) - dt);
+                if (!horse.chargeTimer) {
+                    horse.chargeState = 'idle';
+                    horse.chargeCooldown = 1.2;
+                }
+                this.dirty.mobs = true;
+                continue;
+            }
+            if (horse.chargeState === 'windup') {
+                horse.chargeTimer = Math.max(0, (horse.chargeTimer || 0) - dt);
+                if (!horse.chargeTimer) {
+                    const distance = Math.max(nearest.distance, 1);
+                    horse.chargeDx = nearest.dx / distance;
+                    horse.chargeDy = nearest.dy / distance;
+                    horse.chargeRemaining = 600;
+                    horse.chargeSpeed = 450;
+                    horse.chargeState = 'charging';
+                }
+                this.dirty.mobs = true;
+                continue;
+            }
+            if (horse.chargeState === 'charging') {
+                const step = Math.min(horse.chargeSpeed * dt, horse.chargeRemaining);
+                horse.x = clamp(horse.x + horse.chargeDx * step, 0, this.worldWidth - HORSE_SIZE);
+                horse.y = clamp(horse.y + horse.chargeDy * step, 0, this.worldHeight - HORSE_SIZE);
+                horse.chargeRemaining -= step;
+                const chargeCenter = mobCenter(horse);
+                const hit = players.find(player =>
+                    Math.hypot(player.x + 13 - chargeCenter.x, player.y + 13 - chargeCenter.y) <= 68
+                );
+                if (hit) {
+                    const alive = this.damagePlayer(hit, 8, 'horse', now);
+                    if (alive) {
+                        const level = hit.bleedUntil > now ? Math.min(5, (hit.bleedLevel || 0) + 1) : 1;
+                        hit.bleedLevel = level;
+                        hit.bleedUntil = now + 5000;
+                        hit.bleedDamageTimer = 0;
+                        horse.consecutiveHits = level;
+                        this.sendPlayer(hit);
+                        this.notify(hit, `BLEEDING ${['', 'I', 'II', 'III', 'IV', 'V'][level]} — ${1 + (level - 1) * 0.5} HP/s`, '#ff7777');
+                    }
+                    horse.chargeState = 'recover';
+                    horse.chargeTimer = 0.8;
+                } else if (horse.chargeRemaining <= 0) {
+                    horse.chargeState = 'stunned';
+                    horse.chargeTimer = 4;
+                }
+                this.dirty.mobs = true;
+                continue;
+            }
+
+            horse.chargeCooldown = Math.max(0, (horse.chargeCooldown || 0) - dt);
+            if (horse.chargeCooldown <= 0) {
+                horse.chargeState = 'windup';
+                horse.chargeTimer = 0.8;
+                this.dirty.mobs = true;
+                continue;
+            }
+            if (nearest.distance > 100) {
+                const step = Math.min(132 * dt, nearest.distance - 100);
+                horse.x = clamp(horse.x + nearest.dx / nearest.distance * step, 0, this.worldWidth - HORSE_SIZE);
+                horse.y = clamp(horse.y + nearest.dy / nearest.distance * step, 0, this.worldHeight - HORSE_SIZE);
+                this.dirty.mobs = true;
+            }
+        }
+    }
+
+    tickMobBleeds(dt, now) {
+        for (const mob of this.mobs) {
+            if (!mob.bleedLevel || mob.deathAt) continue;
+            mob.bleedDamageTimer = (mob.bleedDamageTimer || 0) + dt;
+            if (mob.bleedDamageTimer >= 1) {
+                const seconds = Math.floor(mob.bleedDamageTimer);
+                mob.bleedDamageTimer -= seconds;
+                mob.hp -= seconds * (1 + (mob.bleedLevel - 1) * 0.5);
+                this.dirty.mobs = true;
+                if (mob.hp <= 0) {
+                    if (mob.type === 'horse') {
+                        mob.deathAt = now;
+                        mob.active = false;
+                        this.dropWorldToken('horse', mob.x + HORSE_SIZE / 2, mob.y + HORSE_SIZE / 2);
+                        this.announce('The possessed horse is defeated. A Horse Token lies nearby.', '#d9b4a1');
+                    } else {
+                        this.mobs.splice(this.mobs.indexOf(mob), 1);
+                    }
+                    continue;
+                }
+            }
+            if (now >= mob.bleedUntil) {
+                mob.bleedLevel = 0;
+                mob.bleedDamageTimer = 0;
+                if (mob.type === 'horse') mob.consecutiveHits = 0;
+                this.dirty.mobs = true;
+            }
+        }
+    }
+
     updateThermalStoneSlots(slots, heated, dt) {
         let changed = false;
         for (const slot of slots || []) {
@@ -4149,6 +4449,27 @@ export class MyDurableObject {
                 this.updateThermalStoneSlots(p.inventory, false, dt);
                 continue;
             }
+
+            let effectsChanged = false;
+            if (p.bleedLevel > 0) {
+                p.bleedDamageTimer = (p.bleedDamageTimer || 0) + dt;
+                if (p.bleedDamageTimer >= 1) {
+                    const seconds = Math.floor(p.bleedDamageTimer);
+                    p.bleedDamageTimer -= seconds;
+                    if (!this.damagePlayer(p, seconds * (1 + (p.bleedLevel - 1) * 0.5), 'bleeding', now, true)) continue;
+                    effectsChanged = true;
+                }
+                if (now >= p.bleedUntil) {
+                    p.bleedLevel = 0;
+                    p.bleedDamageTimer = 0;
+                    effectsChanged = true;
+                }
+            }
+            if (p.confusedUntil && now >= p.confusedUntil) {
+                p.confusedUntil = 0;
+                effectsChanged = true;
+            }
+            if (effectsChanged) this.sendPlayer(p);
 
             // A selected light source burns down in real time, including during daylight.
             if (heldLight) {
@@ -4218,9 +4539,9 @@ export class MyDurableObject {
     }
 
     // Returns false if the damage killed the player (who has then been respawned).
-    damagePlayer(player, amount, source, now = Date.now()) {
+    damagePlayer(player, amount, source, now = Date.now(), bypassShield = false) {
         if ((this.worldConfig.creative && player.creativeInvulnerable) || amount <= 0) return true;
-        const shield = this.sanitizeShield(player.shield);
+        const shield = bypassShield ? null : this.sanitizeShield(player.shield);
         if (shield) {
             const protection = SHIELD_PROTECTION[shield.type];
             const absorbed = Math.min(amount * protection, shield.durability);
@@ -4241,6 +4562,8 @@ export class MyDurableObject {
             : source === 'hunger' ? 'starved'
             : source === 'darkness' ? 'was claimed by the darkness'
             : source === 'cold' ? 'froze to death'
+            : source === 'bleeding' ? 'bled out'
+            : source === 'horse' ? 'was trampled by the possessed horse'
             : 'died';
         this.announce(`${player.name} ${cause}.`, '#ff4444');
 
@@ -4249,6 +4572,10 @@ export class MyDurableObject {
         player.bodyHeat = 100;
         player.exposure = 0;
         player.lastDamageAt = 0;
+        player.bleedLevel = 0;
+        player.bleedUntil = 0;
+        player.bleedDamageTimer = 0;
+        player.confusedUntil = 0;
         const changedLayer = this.worldLayerForPlayer(player) !== 'surface';
         player.layer = 'surface';
         player.caveEntranceId = null;
@@ -4350,22 +4677,21 @@ export class MyDurableObject {
                 if (!this.mobVisibleTo(p, m)) continue;
                 visible.add(m.id);
                 const prev = seen.get(m.id);
+                const state = {
+                    x: m.x, y: m.y, hp: m.hp, chargeState: m.chargeState, deathAt: m.deathAt,
+                    phase: m.phase, summonTimer: Math.ceil(m.summonTimer || 0), stunTimer: Math.ceil(m.stunTimer || 0),
+                    active: m.active, encounterState: m.encounterState, bleedLevel: m.bleedLevel,
+                    bleedUntil: m.bleedUntil, consecutiveHits: m.consecutiveHits, danceUntil: m.danceUntil
+                };
                 if (!prev) {
                     set.push(m);
-                    seen.set(m.id, {
-                        x: m.x, y: m.y, hp: m.hp, chargeState: m.chargeState, deathAt: m.deathAt,
-                        phase: m.phase, summonTimer: Math.ceil(m.summonTimer || 0), stunTimer: Math.ceil(m.stunTimer || 0)
-                    });
-                } else if (Math.abs(prev.x - m.x) > 0.5 || Math.abs(prev.y - m.y) > 0.5 ||
-                    prev.hp !== m.hp || prev.chargeState !== m.chargeState || prev.deathAt !== m.deathAt ||
-                    prev.phase !== m.phase || prev.summonTimer !== Math.ceil(m.summonTimer || 0) ||
-                    prev.stunTimer !== Math.ceil(m.stunTimer || 0)) {
+                    seen.set(m.id, state);
+                } else if (Math.abs(prev.x - state.x) > 0.5 || Math.abs(prev.y - state.y) > 0.5 ||
+                    Object.keys(state).some(key => !['x', 'y'].includes(key) && prev[key] !== state[key])) {
                     set.push({
-                        id: m.id, x: r1(m.x), y: r1(m.y), hp: m.hp, chargeState: m.chargeState, deathAt: m.deathAt,
-                        phase: m.phase, summonTimer: Math.ceil(m.summonTimer || 0), stunTimer: Math.ceil(m.stunTimer || 0)
+                        id: m.id, ...state, x: r1(m.x), y: r1(m.y)
                     });
-                    prev.x = m.x; prev.y = m.y; prev.hp = m.hp; prev.chargeState = m.chargeState; prev.deathAt = m.deathAt;
-                    prev.phase = m.phase; prev.summonTimer = Math.ceil(m.summonTimer || 0); prev.stunTimer = Math.ceil(m.stunTimer || 0);
+                    Object.assign(prev, state);
                 }
             }
             for (const id of Array.from(seen.keys())) {

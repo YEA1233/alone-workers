@@ -16,6 +16,191 @@
             return true;
         }
 
+        let pendingHorseFarmerId = null;
+
+        function openFarmerDialog(farmer) {
+            if (!farmer || !buildings.includes(farmer)) return;
+            if (mobs.some(mob => mob.type === 'horse' && mob.active)) {
+                displayChat({ name: 'SYSTEM', text: 'The stable is already open. The horse is loose!', color: '#b88b62' });
+                return;
+            }
+            pendingHorseFarmerId = farmer.id;
+            cancelAutoTask();
+            stopMovement();
+            document.getElementById('farmer-dialog').style.display = 'flex';
+        }
+
+        function closeFarmerDialog() {
+            document.getElementById('farmer-dialog').style.display = 'none';
+            pendingHorseFarmerId = null;
+        }
+
+        function confirmHorseChallenge() {
+            const farmer = buildings.find(building =>
+                building.id === pendingHorseFarmerId && building.type === 'horse_farmer'
+            );
+            closeFarmerDialog();
+            if (!farmer) {
+                displayChat({ name: 'SYSTEM', text: 'The farmer is no longer here.', color: '#ff8888' });
+                return;
+            }
+            if (isOnlineActive()) {
+                sendWorldAction('horse_challenge', { buildingId: farmer.id });
+                return;
+            }
+            const horse = mobs.find(mob => mob.type === 'horse');
+            if (!horse || horse.active) {
+                displayChat({ name: 'SYSTEM', text: 'The horse is already loose.', color: '#b88b62' });
+                return;
+            }
+            const distance = Math.hypot(playerCenter().x - (farmer.x + 20), playerCenter().y - (farmer.y + 20));
+            if (distance > 120) {
+                displayChat({ name: 'SYSTEM', text: 'Move closer to the farmer before opening the stable.', color: '#ffa500' });
+                return;
+            }
+            buildings = buildings.filter(building => !building.stableGate && building.id !== farmer.id);
+            horse.encounterState = 'mauling';
+            horse.activateAt = Date.now() + 2500;
+            displayChat({ name: 'SYSTEM', text: 'The stable gate swings open. The horse mauls the farmer, then turns toward you!', color: '#b52d36' });
+            renderInventory();
+            saveGame(false, true);
+        }
+
+        function applyBleeding(target, now = Date.now(), maxLevel = 5) {
+            const previousLevel = Number(target.bleedLevel) || 0;
+            const level = target.bleedUntil > now
+                ? Math.min(maxLevel, previousLevel + 1)
+                : 1;
+            target.bleedLevel = level;
+            target.bleedUntil = now + 5000;
+            target.bleedDamageTimer = 0;
+            return level;
+        }
+
+        function applyHorseBleedingToPlayer(target, now = Date.now()) {
+            const level = target.bleedUntil > now
+                ? Math.min(5, (Number(target.bleedLevel) || 0) + 1)
+                : 1;
+            target.bleedLevel = level;
+            target.bleedUntil = now + 5000;
+            target.bleedDamageTimer = 0;
+            displayChat({ name: 'SYSTEM', text: `BLEEDING ${['', 'I', 'II', 'III', 'IV', 'V'][level]} — ${1 + (level - 1) * 0.5} HP/s`, color: '#ff7777' });
+        }
+
+        function defeatSoloHorse(horse) {
+            dropSoloBossToken('horse', horse.x + 50, horse.y + 50);
+            const index = mobs.indexOf(horse);
+            if (index >= 0) mobs.splice(index, 1);
+            displayChat({ name: 'SYSTEM', text: 'The possessed horse is defeated. A Horse Token lies nearby.', color: '#d9b4a1' });
+            soundtrackPlayFailed.delete('horse');
+            saveGame(false, true);
+        }
+
+        function updateSoloMobBleeds(dt, now = Date.now()) {
+            for (const mob of [...mobs]) {
+                if (!mob.bleedLevel) continue;
+                mob.bleedDamageTimer = (mob.bleedDamageTimer || 0) + dt;
+                if (mob.bleedDamageTimer >= 1) {
+                    const seconds = Math.floor(mob.bleedDamageTimer);
+                    mob.bleedDamageTimer -= seconds;
+                    mob.hp -= seconds * (1 + (mob.bleedLevel - 1) * 0.5);
+                    if (mob.hp <= 0) {
+                        if (mob.type === 'horse') defeatSoloHorse(mob);
+                        else mobs.splice(mobs.indexOf(mob), 1);
+                    }
+                }
+                if (now >= mob.bleedUntil) {
+                    mob.bleedLevel = 0;
+                    mob.bleedDamageTimer = 0;
+                }
+            }
+        }
+
+        function updateSoloHorse(dt, now = Date.now()) {
+            if (isOnlineActive()) return;
+            for (const horse of mobs) {
+                if (horse.type !== 'horse' || horse.deathAt) continue;
+                if (!horse.active) {
+                    if (horse.activateAt && now >= horse.activateAt) {
+                        horse.active = true;
+                        horse.encounterState = 'active';
+                        horse.chargeState = 'idle';
+                        horse.nextDanceAt = now + 10000;
+                        floatText(horse.x + 50, horse.y - 20, 'THE HORSE IS LOOSE!', '#e25a50');
+                        saveGame(false, true);
+                    }
+                    continue;
+                }
+                const center = playerCenter();
+                const origin = mobCenter(horse);
+                const dx = center.x - origin.x, dy = center.y - origin.y;
+                const distance = Math.hypot(dx, dy);
+
+                if (!horse.danceUntil && now >= (horse.nextDanceAt || now + 10000)) {
+                    horse.danceUntil = now + 1400;
+                    horse.nextDanceAt = now + 10000;
+                    displayChat({ name: 'SYSTEM', text: 'The possessed horse begins a strange dance!', color: '#ad5d75' });
+                    if (distance < 320) {
+                        player.confusedUntil = now + 5000;
+                        displayChat({ name: 'SYSTEM', text: 'CONFUSED — your movement controls are reversed.', color: '#d19aca' });
+                    }
+                }
+                if (horse.danceUntil) {
+                    if (now < horse.danceUntil) continue;
+                    horse.danceUntil = 0;
+                }
+
+                if (horse.chargeState === 'stunned' || horse.chargeState === 'recover') {
+                    horse.chargeTimer = Math.max(0, horse.chargeTimer - dt);
+                    if (!horse.chargeTimer) {
+                        horse.chargeState = 'idle';
+                        horse.chargeCooldown = 1.2;
+                    }
+                    continue;
+                }
+                if (horse.chargeState === 'windup') {
+                    horse.chargeTimer = Math.max(0, horse.chargeTimer - dt);
+                    if (!horse.chargeTimer) {
+                        horse.chargeDx = dx / Math.max(distance, 1);
+                        horse.chargeDy = dy / Math.max(distance, 1);
+                        horse.chargeRemaining = 600;
+                        horse.chargeState = 'charging';
+                    }
+                    continue;
+                }
+                if (horse.chargeState === 'charging') {
+                    const step = Math.min(9, horse.chargeRemaining);
+                    horse.x += horse.chargeDx * step;
+                    horse.y += horse.chargeDy * step;
+                    horse.chargeRemaining -= step;
+                    const chargeCenter = mobCenter(horse);
+                    if (Math.hypot(center.x - chargeCenter.x, center.y - chargeCenter.y) <= 68) {
+                        damagePlayer(8);
+                        applyHorseBleedingToPlayer(player, now);
+                        horse.consecutiveHits = Math.min(5, (horse.consecutiveHits || 0) + 1);
+                        horse.chargeState = 'recover';
+                        horse.chargeTimer = 0.8;
+                    } else if (horse.chargeRemaining <= 0) {
+                        horse.chargeState = 'stunned';
+                        horse.chargeTimer = 4;
+                    }
+                    continue;
+                }
+                horse.chargeCooldown = Math.max(0, (horse.chargeCooldown || 0) - dt);
+                if (distance < 900 && horse.chargeCooldown <= 0) {
+                    horse.chargeState = 'windup';
+                    horse.chargeTimer = 0.8;
+                    floatText(origin.x, horse.y - 15, '!!', '#e25a50');
+                    continue;
+                }
+                if (distance > 100 && distance < 900) {
+                    const step = Math.min(2.2, distance - 100);
+                    horse.x += dx / distance * step;
+                    horse.y += dy / distance * step;
+                }
+            }
+        }
+
         function spawnGregRewardChest(greg, revealAt = Date.now()) {
             const inventory = [
                 { type: 'wood', count: 100 + Math.floor(Math.random() * 101) },
@@ -177,6 +362,12 @@
 
         function performTaskAction(target, kind) {
             const now = performance.now();
+
+            if (kind === 'horse_farmer') {
+                openFarmerDialog(target);
+                cancelAutoTask();
+                return;
+            }
 
             if (kind === 'cave_enter' || kind === 'cave_exit') {
                 if (now - lastWorkAt < 260) return;

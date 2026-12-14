@@ -61,26 +61,78 @@
         </div>
 
         <div id="darkness-warning" aria-hidden="true"></div>
+        <div id="damage-vignette" aria-hidden="true"></div>
+        <div id="low-health-vignette" aria-hidden="true"></div>
 
         <!-- SCREENS -->
         <div id="main-menu" class="screen">
-            <h1>ALONE TOGETHER</h1>
-            <p id="game-version-label" class="game-version">VERSION 1.0.6.0</p>
-            <div class="main-menu-actions">
-                <button class="menu-btn primary" onclick="showInitialize()">PLAY</button>
-                <button id="load-save-btn" class="menu-btn"
-                    style="display:none; border-color:var(--success); color:var(--success);" onclick="showWorldSlots('solo')">SAVED WORLDS</button>
-                <button class="menu-btn" onclick="openSaveFile()">OPEN .SAVE
-                    FILE</button>
-                <button class="menu-btn" onclick="showTutorial()">TUTORIAL</button>
-                <button class="menu-btn" onclick="showAchievements()">ACHIEVEMENTS</button>
-                <button class="menu-btn" onclick="showNews()">NEWS & UPDATES</button>
-                <button class="menu-btn" onclick="openSoundSettings()">SOUND SETTINGS</button>
-                <a class="menu-btn menu-link" data-web-only hidden href="https://github.com/YEA1233/alone-workers/releases" target="_blank" rel="noopener noreferrer">DOWNLOAD DESKTOP VERSION</a>
-                <button class="menu-btn" data-desktop-only hidden onclick="openDesktopOptions()">DESKTOP OPTIONS</button>
-                <button class="menu-btn" data-desktop-only hidden onclick="quitDesktopGame()">QUIT GAME</button>
+            <aside class="menu-sidebar">
+                <div class="menu-brand">
+                    <span class="menu-brand-mark" aria-hidden="true">✦</span>
+                    <div>
+                        <h1>ALONE<br>TOGETHER</h1>
+                        <p id="game-version-label" class="game-version">VERSION 1.0.6.0</p>
+                    </div>
+                </div>
+                <nav class="main-menu-actions" aria-label="Main menu">
+                    <button class="menu-btn primary" onclick="showInitialize()">PLAY</button>
+                    <button id="load-save-btn" class="menu-btn" style="display:none;" onclick="showWorldSlots('solo')">SAVED WORLDS</button>
+                    <button class="menu-btn" onclick="openSaveFile()">OPEN .SAVE FILE</button>
+                    <button class="menu-btn" onclick="showTutorial()">TUTORIAL</button>
+                    <button class="menu-btn" onclick="showAchievements()">ACHIEVEMENTS</button>
+                    <button class="menu-btn" onclick="showNews()">NEWS & UPDATES</button>
+                    <button class="menu-btn" onclick="openSoundSettings()">SOUND SETTINGS</button>
+                    <a class="menu-btn menu-link" data-web-only hidden href="https://nexus.crazyfunnyboy265.workers.dev/" target="_blank" rel="noopener noreferrer">NEXUS / PRISM ACCOUNT</a>
+                    <a class="menu-btn menu-link" data-web-only hidden href="https://github.com/YEA1233/alone-workers/releases" target="_blank" rel="noopener noreferrer">DOWNLOAD DESKTOP VERSION</a>
+                    <button class="menu-btn" data-desktop-only hidden onclick="openDesktopOptions()">DESKTOP OPTIONS</button>
+                    <button class="menu-btn" data-desktop-only hidden onclick="quitDesktopGame()">QUIT GAME</button>
+                </nav>
+                <p id="menu-quote"></p>
+            </aside>
+            <section class="menu-home-content" aria-label="Game preview and latest news">
+                <figure class="menu-feature">
+                    <img src="./preview.png" alt="A glimpse of the ALONE TOGETHER survival world">
+                    <figcaption>
+                        <span class="menu-kicker">A WORLD TO MAKE YOUR OWN</span>
+                        <h2>Gather. Build. Find your way.</h2>
+                        <p>Explore a changing wilderness, make a home, and see what waits beyond the next horizon.</p>
+                        <button class="menu-btn primary" onclick="showInitialize()">START YOUR JOURNEY</button>
+                    </figcaption>
+                </figure>
+                <section class="menu-news-preview" aria-labelledby="menu-news-title">
+                    <div class="menu-news-heading">
+                        <div>
+                            <span class="menu-kicker">FRESH FROM THE WILDERNESS</span>
+                            <h2 id="menu-news-title">News & updates</h2>
+                        </div>
+                        <button class="menu-news-link" onclick="showNews()">VIEW ALL UPDATES <span aria-hidden="true">→</span></button>
+                    </div>
+                    <div class="menu-news-grid">
+                        <article>
+                            <span class="menu-news-date">NEW BOSS · WORLD TOKEN</span>
+                            <h3>A strange horse in the old stable</h3>
+                            <p>A farmer needs help with a troubling discovery. What waits behind the stable gates is anything but ordinary.</p>
+                        </article>
+                        <article>
+                            <span class="menu-news-date">EXPLORATION · SURVIVAL</span>
+                            <h3>Every world has a story</h3>
+                            <p>Find caves, prepare for winter, and gather the tools you need to make it through another day.</p>
+                        </article>
+                    </div>
+                </section>
             </div>
-            <div id="menu-quote"></div>
+        </div>
+        <div id="farmer-dialog" class="screen" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="farmer-dialog-title">
+            <div class="farmer-dialog-card">
+                <span class="farmer-portrait" aria-hidden="true">👨‍🌾</span>
+                <p class="menu-kicker">A FARMER APPROACHES</p>
+                <h2 id="farmer-dialog-title">Something is wrong with that horse.</h2>
+                <p>It isn't acting like itself. I think it may be possessed. If we open the stable, it could be dangerous. Are you sure you want to do this?</p>
+                <div class="farmer-dialog-actions">
+                    <button class="menu-btn primary" onclick="confirmHorseChallenge()">Open the stable</button>
+                    <button class="menu-btn" onclick="closeFarmerDialog()">Not yet</button>
+                </div>
+            </div>
         </div>
         <div id="generation-screen" class="screen" style="display:none;">
             <div style="width:min(420px, 85vw); text-align:center; border:1px solid #444; padding:28px; background:#050505;">
@@ -107,6 +159,15 @@
             <div class="news-archive">
                 <div class="news-group">
                 <p class="news-section-label">LATEST</p>
+                <article class="news-article" data-update-type="major">
+                    <header><span class="news-category">Bosses · Debuffs · World tokens <span class="news-type">MAJOR</span></span><time datetime="2026-12-14">December 14, 2026</time></header>
+                    <h3>The stable horse and its strange affliction</h3>
+                    <ul>
+                        <li>Speak with the farmer outside the old stable before opening its gate. The horse inside is no ordinary animal.</li>
+                        <li>Its charge causes stacking bleeding, while a strange dance can confuse nearby players. Swords also inflict a weaker bleeding effect on enemies.</li>
+                        <li>Defeat the horse to claim the Horse Token. Damage now flashes red, with a persistent warning vignette below 20 HP.</li>
+                    </ul>
+                </article>
                 <article class="news-article" data-update-type="major">
                     <header><span class="news-category">Fun<span class="news-type">MAJOR</span></span><time datetime="2026-11-16">November 16, 2026</time></header>
                     <h3>ALONE to celebrate its 1 year birthday in January</h3>
@@ -520,6 +581,7 @@
             <div id="survival-alert"
                 style="display:none; color:var(--hunger); font-size:0.7rem; font-weight:bold; text-shadow:0 1px 2px #000;">
             </div>
+            <div id="status-effect-display" aria-live="polite"></div>
         </div>
 
         <div id="inventory-container" class="overlay" style="display:none;">
@@ -658,6 +720,7 @@
                 <button onclick="creativeSpawnMob('elephant')">🐘 SPAWN</button>
                 <button onclick="creativeSpawnMob('wolf')">🐺 SPAWN</button>
                 <button onclick="creativeSpawnMob('alpha_wolf')">🐺 ALPHA WOLF</button>
+                <button onclick="creativeSpawnMob('horse')">🐎 POSSESSED HORSE</button>
                 <button onclick="creativeClearMobs()">CLEAR MOBS</button>
                 <button onclick="creativeRevealMap()">REVEAL MINIMAP</button>
             </div>

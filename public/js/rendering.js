@@ -338,11 +338,14 @@
                     ? Math.max(0, Math.min(1, (Date.now() - building.rewardChestAt) / GREG_CHEST_FADE_MS))
                     : 1;
                 if (reveal > 0) {
-                    addBillboard(BUILDINGS[building.type]?.icon || '❓', building.x + 20, building.y + 20, 42, null, building.type === 'sign' ? building.text : null, { alpha: reveal });
+                    const icon = building.type === 'horse_farmer' ? '👨‍🌾'
+                        : building.stableGate ? '🚪'
+                            : BUILDINGS[building.type]?.icon || '❓';
+                    addBillboard(icon, building.x + 20, building.y + 20, 42, null, building.type === 'sign' ? building.text : null, { alpha: reveal });
                 }
             });
             mobs.forEach(mob => {
-                const size = mob.type === 'greg' ? 144 : mob.type === 'alpha_wolf' ? 112 : mob.type === 'wolf' ? 54 : 64;
+                const size = mob.type === 'greg' ? 144 : mob.type === 'alpha_wolf' ? 112 : mob.type === 'horse' ? 120 : mob.type === 'wolf' ? 54 : 64;
                 const center = mobCenter(mob);
                 const elapsed = mob.deathAt ? Date.now() - mob.deathAt : 0;
                 if (mob.deathAt && elapsed >= GREG_SHAKE_MS + GREG_FADE_MS) return;
@@ -350,13 +353,15 @@
                     ? elapsed <= GREG_SHAKE_MS ? 1 : Math.max(0, 1 - (elapsed - GREG_SHAKE_MS) / GREG_FADE_MS)
                     : 1;
                 const offsetX = mob.deathAt && elapsed < GREG_SHAKE_MS ? Math.sin(elapsed / 35) * 5 : 0;
-                const bossLabel = mob.type === 'greg' && !mob.deathAt
+                const bossLabel = mob.type === 'horse' && mob.active && !mob.deathAt
+                    ? `POSSESSED HORSE · ${Math.ceil(mob.hp)} HP`
+                    : mob.type === 'greg' && !mob.deathAt
                     ? `GREG · ${Math.ceil(mob.hp)} HP`
                     : mob.type === 'alpha_wolf'
                         ? `ALPHA WOLF · ${mob.phase === 'stunned' ? `STUNNED ${Math.ceil(mob.stunTimer)}s` : `SUMMONS IN ${Math.ceil(mob.summonTimer)}s`} · ${Math.ceil(mob.hp)} HP`
                         : null;
                 addBillboard(mob.emoji || '❓', center.x, center.y, size,
-                    ['greg', 'alpha_wolf'].includes(mob.type) ? '#ff5555' : null, bossLabel, { alpha, offsetX });
+                    ['greg', 'alpha_wolf', 'horse'].includes(mob.type) ? '#ff5555' : null, bossLabel, { alpha, offsetX });
             });
             Object.values(remotePlayers).forEach(other => {
                 addBillboard(other.emoji || '🙂', other.x + 20, other.y + 20, 48, other.color || '#ffffff', other.name);
@@ -601,7 +606,7 @@
                     ctx.fillText('🕳️', b.x + 40, b.y + 40);
                 } else {
                     ctx.font = '32px serif';
-                    ctx.fillText(BUILDINGS[b.type]?.icon || '❓', b.x + 20, b.y + 20);
+                    ctx.fillText(b.type === 'horse_farmer' ? '👨‍🌾' : b.stableGate ? '🚪' : BUILDINGS[b.type]?.icon || '❓', b.x + 20, b.y + 20);
                 }
                 if (b.type === 'sign' && b.text) {
                     const words = String(b.text).split(/\s+/);
@@ -642,8 +647,16 @@
                     const offsetX = m.deathAt && elapsed < GREG_SHAKE_MS ? Math.sin(elapsed / 35) * 5 : 0;
                     ctx.save();
                     ctx.globalAlpha *= alpha;
-                    ctx.font = m.type === 'greg' ? '112px serif' : m.type === 'alpha_wolf' ? '72px serif' : m.type === 'wolf' ? '36px serif' : '52px serif';
+                    ctx.font = m.type === 'greg' ? '112px serif' : m.type === 'alpha_wolf' ? '72px serif' : m.type === 'horse' ? '88px serif' : m.type === 'wolf' ? '36px serif' : '52px serif';
                     ctx.fillText(m.emoji || '❓', center.x + offsetX, center.y);
+                    if (m.type === 'horse' && m.active && !m.deathAt) {
+                        ctx.font = 'bold 13px Segoe UI';
+                        ctx.fillStyle = '#e39b8e';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('POSSESSED HORSE', center.x, m.y - 43);
+                        if (m.chargeState === 'windup' || m.chargeState === 'charging') ctx.fillText('CHARGING...', center.x, m.y - 29);
+                        if (m.chargeState === 'stunned') ctx.fillText('STUNNED!', center.x, m.y - 29);
+                    }
                     if (m.type === 'greg' && !m.deathAt) {
                         ctx.font = 'bold 13px Segoe UI';
                         ctx.fillStyle = '#fff2a1';
@@ -658,12 +671,12 @@
                         ctx.textAlign = 'center';
                         ctx.fillText(m.phase === 'stunned' ? `STUNNED · ${Math.ceil(m.stunTimer)}s` : `SUMMONS IN ${Math.ceil(m.summonTimer)}s`, center.x, m.y - 34);
                     }
-                    if (!m.deathAt && (m.type === 'greg' || m.type === 'alpha_wolf' || m.hp < m.maxHp)) {
-                        const barWidth = m.type === 'greg' ? 80 : m.type === 'alpha_wolf' ? 70 : 30;
+                    if (!m.deathAt && (m.type === 'greg' || m.type === 'alpha_wolf' || m.type === 'horse' && m.active || m.hp < m.maxHp)) {
+                        const barWidth = ['greg', 'horse'].includes(m.type) ? 80 : m.type === 'alpha_wolf' ? 70 : 30;
                         ctx.fillStyle = '#111'; ctx.fillRect(center.x - barWidth / 2, m.y - 23, barWidth, 5);
-                        ctx.fillStyle = m.type === 'greg' || m.type === 'alpha_wolf' || m.type === 'wolf' ? '#ff4444' : '#2ecc71';
+                        ctx.fillStyle = ['greg', 'alpha_wolf', 'horse', 'wolf'].includes(m.type) ? '#ff4444' : '#2ecc71';
                         ctx.fillRect(center.x - barWidth / 2, m.y - 23, barWidth * Math.max(0, m.hp / m.maxHp), 5);
-                        if (m.type === 'greg' || m.type === 'alpha_wolf') {
+                        if (m.type === 'greg' || m.type === 'alpha_wolf' || m.type === 'horse') {
                             ctx.font = 'bold 11px Segoe UI';
                             ctx.fillStyle = '#fff';
                             ctx.fillText(`${Math.ceil(m.hp)} / ${m.maxHp} HP`, center.x, m.y - 15);

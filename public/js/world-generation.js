@@ -247,6 +247,86 @@
             if (!generationState.fromSave) ensureSoloGregSpawn(caveLayerLocal);
         }
 
+        function ensureSoloHorseStable() {
+            if (soloTokenDrops.horse || mobs.some(mob => mob.type === 'horse')) return;
+            if (buildings.some(building => building.stableStructure)) return;
+
+            const centerX = Math.floor(COLS / 2);
+            const centerY = Math.floor(ROWS / 2);
+            const halfSize = 4;
+            let origin = null;
+            const isAvailable = (x, y) => {
+                if (x < 2 || y < 2 || x + halfSize * 2 >= COLS - 2 || y + halfSize * 2 >= ROWS - 2) return false;
+                for (let ty = y; ty < y + halfSize * 2; ty++) {
+                    for (let tx = x; tx < x + halfSize * 2; tx++) {
+                        if (!BIOMES[worldGrid[ty]?.[tx]]?.passable || LIQUID_BIOMES.has(worldGrid[ty][tx])) return false;
+                    }
+                }
+                return !buildings.some(building =>
+                    Math.floor(building.x / cellSize) >= x - 1 &&
+                    Math.floor(building.x / cellSize) < x + halfSize * 2 + 1 &&
+                    Math.floor(building.y / cellSize) >= y - 1 &&
+                    Math.floor(building.y / cellSize) < y + halfSize * 2 + 2
+                ) && !resourceNodes.some(node =>
+                    Math.floor(node.x / cellSize) >= x &&
+                    Math.floor(node.x / cellSize) < x + halfSize * 2 &&
+                    Math.floor(node.y / cellSize) >= y &&
+                    Math.floor(node.y / cellSize) < y + halfSize * 2
+                );
+            };
+            for (let radius = 14; radius < Math.min(COLS, ROWS) / 2 && !origin; radius++) {
+                const candidates = [
+                    [centerX + radius, centerY - halfSize],
+                    [centerX - radius, centerY - halfSize],
+                    [centerX - halfSize, centerY + radius],
+                    [centerX - halfSize, centerY - radius]
+                ];
+                origin = candidates.find(([x, y]) => isAvailable(x, y)) || null;
+            }
+            if (!origin) return;
+
+            const [x, y] = origin;
+            for (let dy = 0; dy < halfSize * 2; dy++) {
+                for (let dx = 0; dx < halfSize * 2; dx++) {
+                    if (dx !== 0 && dy !== 0 && dx !== halfSize * 2 - 1 && dy !== halfSize * 2 - 1) continue;
+                    const isGate = dy === halfSize * 2 - 1 && dx === halfSize;
+                    buildings.push({
+                        id: `horse-stable-wall-${dx}-${dy}`,
+                        x: (x + dx) * cellSize,
+                        y: (y + dy) * cellSize,
+                        type: 'wall',
+                        hp: 500,
+                        maxHp: 500,
+                        stableStructure: true,
+                        stableGate: isGate,
+                        unbreakable: true
+                    });
+                }
+            }
+            buildings.push({
+                id: 'horse-farmer',
+                x: (x + halfSize) * cellSize,
+                y: (y + halfSize * 2 + 1) * cellSize,
+                type: 'horse_farmer',
+                stableStructure: true
+            });
+            mobs.push({
+                id: 'horse-boss',
+                type: 'horse',
+                emoji: '🐎',
+                x: (x + halfSize - 1) * cellSize,
+                y: (y + halfSize - 1) * cellSize,
+                hp: 3000,
+                maxHp: 3000,
+                damageResistance: 0.15,
+                active: false,
+                encounterState: 'sleeping',
+                chargeState: 'idle',
+                nextDanceAt: 0,
+                consecutiveHits: 0
+            });
+        }
+
         function ensureSoloGregSpawn(caveLayer) {
             if (!worldConfig.cavesEnabled || !caveLayer) return;
             const existingGreg = caveLayer.mobs.find(mob => mob.type === 'greg');
@@ -1210,6 +1290,7 @@
                         placementMouse = { x: player.x, y: player.y };
                         currentLayer = 'surface';
                         surfaceLayerLocal = null;
+                        ensureSoloHorseStable();
                         generationState.active = false;
                         currentState = 'GAME';
                         startGameUI();

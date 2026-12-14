@@ -37,7 +37,7 @@
         }
 
         function isAnyOverlayActive() {
-            const overlayIds = ['main-menu', 'init-choice', 'world-slots-screen', 'world-settings-screen', 'room-browser-screen', 'tutorial-screen', 'news-screen', 'desktop-options-screen', 'sound-settings-screen', 'build-menu-overlay', 'world-map-overlay', 'pause-screen', 'admin-console'];
+            const overlayIds = ['main-menu', 'init-choice', 'world-slots-screen', 'world-settings-screen', 'room-browser-screen', 'tutorial-screen', 'news-screen', 'desktop-options-screen', 'sound-settings-screen', 'farmer-dialog', 'build-menu-overlay', 'world-map-overlay', 'pause-screen', 'admin-console'];
             const chestOpen = document.getElementById('chest-menu-overlay')?.style.display === 'flex';
             return chestOpen || overlayIds.some(id => {
                 const el = document.getElementById(id);
@@ -248,8 +248,8 @@
             frameCount = 0; currentPhase = 'DAY'; phaseTimeLeft = CYCLE.DAY.length; darknessExposure = 0; hungerAlertLevel = 0;
             dayCount = 1; wolfWaveSpawned = false; gregDefeated = false; gregDefeatedDay = null; gregArenaLocked = false;
             alphaWolfStartDay = null; alphaWolfDefeated = false; player.creativeInvulnerable = true;
-            soloTokenInventory = { ivory: 0, wolf: 0 };
-            soloTokenDrops = { ivory: false, wolf: false };
+            soloTokenInventory = { ivory: 0, wolf: 0, horse: 0 };
+            soloTokenDrops = { ivory: false, wolf: false, horse: false };
             initializeSoloSeason();
             discoveredGrid.fill(0); mapTerrainDirty = true; isMapOpen = false;
             document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
@@ -507,12 +507,14 @@
             const savedTokenInventory = save.soloTokenInventory || save.worldTokenInventory || {};
             soloTokenInventory = {
                 ivory: savedTokenInventory.ivory === 1 ? 1 : 0,
-                wolf: savedTokenInventory.wolf === 1 ? 1 : 0
+                wolf: savedTokenInventory.wolf === 1 ? 1 : 0,
+                horse: savedTokenInventory.horse === 1 ? 1 : 0
             };
             const savedTokenDrops = save.soloTokenDrops || save.worldTokenDrops || {};
             soloTokenDrops = {
                 ivory: !!savedTokenDrops.ivory || soloTokenInventory.ivory === 1,
-                wolf: !!savedTokenDrops.wolf || soloTokenInventory.wolf === 1
+                wolf: !!savedTokenDrops.wolf || soloTokenInventory.wolf === 1,
+                horse: !!savedTokenDrops.horse || soloTokenInventory.horse === 1
             };
             syncClientSeason(save.season, save.seasonDaysRemaining);
             if (!Number.isInteger(save.seasonDaysRemaining)) seasonDaysRemaining = seasonDurationDays(currentSeason);
@@ -599,6 +601,16 @@
             ];
             if (tokenNodes.some(node => node.type === 'ivory_token')) soloTokenDrops.ivory = true;
             if (tokenNodes.some(node => node.type === 'wolf_token')) soloTokenDrops.wolf = true;
+            if (tokenNodes.some(node => node.type === 'horse_token')) soloTokenDrops.horse = true;
+            if (currentLayer === 'caves' && surfaceLayerLocal) {
+                const caveLayer = captureLocalLayer();
+                restoreLocalLayer(surfaceLayerLocal, 'surface');
+                ensureSoloHorseStable();
+                surfaceLayerLocal = captureLocalLayer();
+                restoreLocalLayer(caveLayer, 'caves');
+            } else {
+                ensureSoloHorseStable();
+            }
 
             selectedHotbarIndex = Math.max(0, Math.min(player.inventory.length - 1, save.selectedHotbarIndex || 0));
             if (worldConfig.creative) discoveredGrid.fill(1);

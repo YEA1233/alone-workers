@@ -349,7 +349,8 @@
             wolf: 'Wolf: a hostile creature. Fight with an axe, pickaxe, or sword.',
             alpha_wolf: 'Alpha Wolf: a 1,250-health summoner that calls stronger wolves. Defeat its pack to stun it for 10 seconds.',
             elephant: 'Elephant: peaceful until Greg is defeated. Then it charges if you come within 5 tiles.',
-            greg: 'Greg (from Accounting): a 2,000-health cave boss. Bait his charge and attack while he is stunned.'
+            greg: 'Greg (from Accounting): a 2,000-health cave boss. Bait his charge and attack while he is stunned.',
+            horse: 'Possessed Horse: a 3,000-health stable boss. Its charge stacks bleeding, and its dance causes confusion.'
         };
         const NODE_DESCRIPTIONS = {
             wood: 'Tree: chop it with an axe, or shake it for small items.',
@@ -403,6 +404,7 @@
         let player = {
             x: worldWidth / 2, y: worldHeight / 2, color: '#00f2ff', emoji: '🤠',
             hp: 100, hunger: 100, bodyHeat: 100, isDowned: false, reviveProgress: 0, creativeInvulnerable: true,
+            bleedLevel: 0, bleedUntil: 0, bleedDamageTimer: 0, confusedUntil: 0,
             shield: null,
             inBoat: false, boatId: null,
             inventory: Array(15).fill(null).map(() => ({ type: null, count: 0, duration: 0, maxDuration: 0 }))
@@ -418,8 +420,8 @@
         let worldConfig = { resMult: 1, foodMult: 1, dayMult: 1, nightMult: 1, hungerMult: 1, oceanMult: 1, forestMult: 1, mountainMult: 1, wildlifeMult: 1, ruinsMult: 1, worldSize: 1, mapPreset: 'standard', creative: false, cavesEnabled: true, firstPerson3D: false, winterLengthDays: 8, mildLengthDays: 8 };
         let dayCount = 1, wolfWaveSpawned = false, gregDefeated = false, gregDefeatedDay = null;
         let alphaWolfStartDay = null, alphaWolfDefeated = false, soloAlphaWolfSequence = 0;
-        let soloTokenInventory = { ivory: 0, wolf: 0 };
-        let soloTokenDrops = { ivory: false, wolf: false };
+        let soloTokenInventory = { ivory: 0, wolf: 0, horse: 0 };
+        let soloTokenDrops = { ivory: false, wolf: false, horse: false };
         let currentSeason = 'mild', seasonDaysRemaining = 8;
         let seedSettingsLocked = false;
         let lastWinterVisualActive = false;
@@ -451,11 +453,13 @@
             caveWork: 'Working in the dark.mp3',
             gregVictory: 'Too easy.mp3',
             alphaWolf: "You're Cooked.mp3",
+            horse: 'horse.mp3',
             menu: 'Menus.mp3'
         };
         const TOKEN_DEFINITIONS = {
             ivory_token: { key: 'ivory', label: 'IVORY TOKEN', icon: '🦷', color: '#fff1cf', glow: 'rgba(255, 224, 153, 0.65)', audio: 'Greg token.mp3' },
-            wolf_token: { key: 'wolf', label: 'WOLF TOKEN', icon: '🐺', color: '#d8d0ff', glow: 'rgba(157, 125, 255, 0.7)', audio: 'Wolf token.mp3' }
+            wolf_token: { key: 'wolf', label: 'WOLF TOKEN', icon: '🐺', color: '#d8d0ff', glow: 'rgba(157, 125, 255, 0.7)', audio: 'Wolf token.mp3' },
+            horse_token: { key: 'horse', label: 'HORSE TOKEN', icon: '🐎', color: '#d9b4a1', glow: 'rgba(188, 118, 93, 0.7)', audio: 'horsetoken.mp3' }
         };
         const TOKEN_PICKUP_AUDIO = new Map(Object.entries(TOKEN_DEFINITIONS).map(([type, definition]) => {
             const audio = new Audio(new URL(encodeURI(definition.audio), document.baseURI).href);
@@ -463,18 +467,18 @@
             return [definition.key, audio];
         }));
         const MENU_SCREEN_IDS = [
-            'main-menu', 'generation-screen', 'news-screen', 'achievements-screen',
+            'main-menu', 'generation-screen', 'news-screen', 'achievements-screen', 'farmer-dialog',
             'init-choice', 'world-slots-screen', 'world-settings-screen',
             'room-browser-screen', 'tutorial-screen', 'pause-screen',
             'desktop-options-screen', 'sound-settings-screen'
         ];
-        const MUSIC_COOLDOWN_EXEMPT = new Set(['boss', 'alphaWolf', 'winterCombat', 'mildCombat', 'caveWork', 'menu']);
+        const MUSIC_COOLDOWN_EXEMPT = new Set(['boss', 'alphaWolf', 'horse', 'winterCombat', 'mildCombat', 'caveWork', 'menu']);
         const GREG_SHAKE_MS = 1000;
         const GREG_FADE_MS = 5000;
         const GREG_CHEST_FADE_MS = 2000;
         const soundtrack = new Map(Object.entries(SOUNDTRACK_FILES).map(([key, file]) => {
             const audio = new Audio(new URL(encodeURI(file), document.baseURI).href);
-            audio.loop = key === 'menu';
+            audio.loop = key === 'menu' || key === 'horse';
             audio.preload = 'none';
             audio.volume = 0;
             audio.addEventListener('ended', () => {
@@ -663,11 +667,11 @@
             player.emoji = PLAYER_EMOJIS[Math.floor(Math.random() * PLAYER_EMOJIS.length)];
         }
 
-        function damagePlayer(amount) {
+        function damagePlayer(amount, bypassShield = false) {
             if (isOnlineActive() || (worldConfig.creative && player.creativeInvulnerable)) return;
             if (amount >= 1.5) registerPlayerHurtThought();
             const shield = SHIELD_STATS[player.shield?.type];
-            if (shield && player.shield.durability > 0) {
+            if (!bypassShield && shield && player.shield.durability > 0) {
                 const absorbed = Math.min(amount * shield.protection, player.shield.durability);
                 player.shield.durability -= absorbed;
                 amount -= absorbed;

@@ -448,6 +448,14 @@
 
             if (bIdx !== -1) {
                 const bld = buildings[bIdx];
+                if (bld.type === 'horse_farmer') {
+                    startHorseFarmerTask(bld);
+                    return;
+                }
+                if (bld.stableGate) {
+                    displayChat({ name: 'SYSTEM', text: 'Speak with the farmer before opening the stable.', color: '#b88b62' });
+                    return;
+                }
                 if (getActiveItem() && getActiveItem().type === 'hammer') {
                     startBuildingTask(bld);
                     return;

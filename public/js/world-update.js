@@ -55,6 +55,50 @@
             }
         }
 
+        let lastVignetteHealth = Number(player.hp) || 100;
+        let damageFlashTimeout = null;
+
+        function updateDamageVignettes() {
+            const hp = Number(player.hp) || 0;
+            const damageVignette = document.getElementById('damage-vignette');
+            const lowHealthVignette = document.getElementById('low-health-vignette');
+            if (hp < lastVignetteHealth && damageVignette) {
+                damageVignette.classList.add('active');
+                clearTimeout(damageFlashTimeout);
+                damageFlashTimeout = setTimeout(() => damageVignette.classList.remove('active'), 220);
+            }
+            if (lowHealthVignette) lowHealthVignette.classList.toggle('active', hp < 20);
+            lastVignetteHealth = hp;
+
+            const status = document.getElementById('status-effect-display');
+            if (!status) return;
+            const now = Date.now();
+            const effects = [];
+            if (player.bleedLevel > 0 && player.bleedUntil > now) {
+                const level = ['I', 'II', 'III', 'IV', 'V'][player.bleedLevel - 1];
+                effects.push(`BLEEDING ${level} · ${(1 + (player.bleedLevel - 1) * 0.5).toFixed(1)} HP/s`);
+            }
+            if (player.confusedUntil > now) effects.push(`CONFUSED · ${Math.ceil((player.confusedUntil - now) / 1000)}s`);
+            status.textContent = effects.join('  ·  ');
+        }
+
+        function updateSoloPlayerEffects(dt, now = Date.now()) {
+            if (isOnlineActive()) return;
+            if (player.bleedLevel > 0) {
+                player.bleedDamageTimer = (player.bleedDamageTimer || 0) + dt;
+                if (player.bleedDamageTimer >= 1) {
+                    const seconds = Math.floor(player.bleedDamageTimer);
+                    player.bleedDamageTimer -= seconds;
+                    damagePlayer(seconds * (1 + (player.bleedLevel - 1) * 0.5), true);
+                }
+                if (now >= player.bleedUntil) {
+                    player.bleedLevel = 0;
+                    player.bleedDamageTimer = 0;
+                }
+            }
+            if (player.confusedUntil <= now) player.confusedUntil = 0;
+        }
+
         function update() {
             const now = performance.now();
             gameFrameDt = Math.min(0.1, Math.max(0, (now - lastGameFrameAt) / 1000));
@@ -85,12 +129,15 @@
             }
             frameCount++; updateDiscovery();
             updateAutoTask();
+            updateSoloPlayerEffects(gameFrameDt);
+            updateDamageVignettes();
             if (!isOnlineActive()) {
                 let dx = 0, dy = 0;
                 if (keys['KeyW'] || keys['ArrowUp'] || autoKeys.up) dy -= 1;
                 if (keys['KeyS'] || keys['ArrowDown'] || autoKeys.down) dy += 1;
                 if (keys['KeyA'] || keys['ArrowLeft'] || autoKeys.left) dx -= 1;
                 if (keys['KeyD'] || keys['ArrowRight'] || autoKeys.right) dx += 1;
+                if (player.confusedUntil > Date.now()) { dx *= -1; dy *= -1; }
                 if (thirdPerson3D) {
                     const forwardX = Math.cos(firstPersonYaw), forwardY = Math.sin(firstPersonYaw);
                     const strafeX = -forwardY, strafeY = forwardX;
@@ -114,6 +161,7 @@
                 if (keys['KeyS'] || keys['ArrowDown'] || autoKeys.down) dy += 1;
                 if (keys['KeyA'] || keys['ArrowLeft'] || autoKeys.left) dx -= 1;
                 if (keys['KeyD'] || keys['ArrowRight'] || autoKeys.right) dx += 1;
+                if (player.confusedUntil > Date.now()) { dx *= -1; dy *= -1; }
                 const forwardX = Math.cos(firstPersonYaw), forwardY = Math.sin(firstPersonYaw);
                 const strafeX = -forwardY, strafeY = forwardX;
                 const localForward = -dy, localRight = dx;
@@ -202,6 +250,8 @@
 
             updateSoloWinter(gameFrameDt);
 
+            updateSoloMobBleeds(gameFrameDt);
+            updateSoloHorse(gameFrameDt);
             if (!isOnlineActive() && currentLayer === 'caves') updateSoloGregDeath();
             if (!isOnlineActive()) mobs.forEach((m, idx) => {
                 if (m.deathAt) return;

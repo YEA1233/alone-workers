@@ -1,6 +1,6 @@
         function playerCenter() { return { x: player.x + 13, y: player.y + 13 }; }
         function nodeCenter(n) { return { x: n.x + 20, y: n.y + 20 }; }
-        function mobSize(m) { return m.type === 'greg' ? 120 : m.type === 'alpha_wolf' ? 100 : 40; }
+        function mobSize(m) { return m.type === 'greg' ? 120 : ['alpha_wolf', 'horse'].includes(m.type) ? 100 : 40; }
         function mobCenter(m) { const size = mobSize(m); return { x: m.x + size / 2, y: m.y + size / 2 }; }
         function insideGregArena(x, y) {
             const arena = isOnlineActive() ? gregArenaOnline : caveLayerLocal?.gregArena;
@@ -429,9 +429,9 @@
         function resolveTaskTarget() {
             if (!autoTask) return null;
             const list = autoTask.kind === 'mob' ? mobs :
-                ['building', 'boat', 'cave_enter', 'cave_exit'].includes(autoTask.kind) ? buildings : resourceNodes;
+                ['building', 'boat', 'cave_enter', 'cave_exit', 'horse_farmer'].includes(autoTask.kind) ? buildings : resourceNodes;
             if (autoTask.id != null) return list.find(o => o.id === autoTask.id) || null;
-            if (['building', 'boat', 'cave_enter', 'cave_exit'].includes(autoTask.kind)) {
+            if (['building', 'boat', 'cave_enter', 'cave_exit', 'horse_farmer'].includes(autoTask.kind)) {
                 return list.find(o => o.x === autoTask.x && o.y === autoTask.y && o.type === autoTask.type) || null;
             }
             return list.includes(autoTask.ref) ? autoTask.ref : null;
@@ -502,6 +502,14 @@
         }
 
         function startBuildingTask(building) {
+            if (building.type === 'horse_farmer') {
+                startHorseFarmerTask(building);
+                return;
+            }
+            if (building.unbreakable || building.stableStructure) {
+                floatText(building.x + 20, building.y - 6, 'This structure cannot be dismantled', '#aaaaaa');
+                return;
+            }
             if (building.type === 'cave_entrance' || building.type === 'cave_exit') {
                 floatText(building.x + 20, building.y - 6, 'Cave passages cannot be dismantled', '#aaaaaa');
                 return;
@@ -528,6 +536,12 @@
 
         function startCaveTask(building, kind) {
             autoTask = { kind, id: building.id ?? null, ref: building, x: building.x, y: building.y, type: building.type };
+            autoPath = null;
+            stopAutoSteer();
+        }
+
+        function startHorseFarmerTask(farmer) {
+            autoTask = { kind: 'horse_farmer', id: farmer.id ?? null, ref: farmer, x: farmer.x, y: farmer.y, type: farmer.type };
             autoPath = null;
             stopAutoSteer();
         }
@@ -580,6 +594,10 @@
         // ---------------------------------------------------------
         function attackMobLocal(m) {
             if (m.deathAt) return;
+            if (m.type === 'horse' && !m.active) {
+                displayChat({ name: 'SYSTEM', text: 'The horse is still behind the closed stable gate.', color: '#b88b62' });
+                return;
+            }
             noteMusicActivity('combat');
             const pc = playerCenter();
             if (m.type === 'greg' && !insideGregArena(pc.x, pc.y)) {
@@ -592,12 +610,14 @@
             }
             const held = getActiveItem()?.type;
             const damage = held === 'sword' ? 20 : 5;
-            const actualDamage = ohkoEnabled
+            let actualDamage = ohkoEnabled
                 ? 10000
                 : m.type === 'greg' && m.chargeState !== 'stunned'
                     ? Math.max(1, Math.floor(damage * 0.2))
                     : damage;
+            if (!ohkoEnabled && m.type === 'horse') actualDamage = Math.max(1, Math.floor(actualDamage * 0.85));
             m.hp -= actualDamage;
+            if (held === 'sword' && !m.deathAt) applyBleeding(m, Date.now(), 2);
             useToolDurability();
             floatText(mobCenter(m).x, m.y - 4, `-${actualDamage}`, '#ff6666');
             if (m.hp <= 0) {

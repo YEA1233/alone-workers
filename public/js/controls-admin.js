@@ -217,8 +217,8 @@
                 gregDefeated = false;
                 gregDefeatedDay = null;
                 alphaWolfDefeated = false;
-                soloTokenInventory = { ivory: 0, wolf: 0 };
-                soloTokenDrops = { ivory: false, wolf: false };
+                soloTokenInventory = { ivory: 0, wolf: 0, horse: 0 };
+                soloTokenDrops = { ivory: false, wolf: false, horse: false };
                 currentPhase = 'DAY';
                 phaseTimeLeft = CYCLE.DAY.length;
                 wolfWaveSpawned = false;

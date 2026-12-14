@@ -1166,7 +1166,7 @@ function connectToGameServer() {
                 }
 
                 if (message.type === 'token:pickup') {
-                    if (message.token === 'ivory' || message.token === 'wolf') playTokenPickup(message.token);
+                    if (['ivory', 'wolf', 'horse'].includes(message.token)) playTokenPickup(message.token);
                     return;
                 }
 
@@ -1282,6 +1282,9 @@ function connectToGameServer() {
                             }
                             if (Number.isFinite(message.player.bodyHeat)) player.bodyHeat = message.player.bodyHeat;
                             if (Object.hasOwn(message.player, 'shield')) player.shield = normalizeShieldData(message.player.shield);
+                            if (Number.isFinite(message.player.bleedLevel)) player.bleedLevel = message.player.bleedLevel;
+                            if (Number.isFinite(message.player.bleedUntil)) player.bleedUntil = message.player.bleedUntil;
+                            if (Number.isFinite(message.player.confusedUntil)) player.confusedUntil = message.player.confusedUntil;
 
                             if (
                                 Array.isArray(

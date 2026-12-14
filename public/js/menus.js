@@ -384,8 +384,8 @@
                 } else {
                     pendingMode = 'solo';
                     pendingWorldImport = null;
-                    soloTokenInventory = { ivory: 0, wolf: 0 };
-                    soloTokenDrops = { ivory: false, wolf: false };
+                    soloTokenInventory = { ivory: 0, wolf: 0, horse: 0 };
+                    soloTokenDrops = { ivory: false, wolf: false, horse: false };
                     setAchievementWorld('solo', activeSaveSlotId, !!worldConfig.creative);
                     gregArenaLocked = false;
                     initializeSoloSeason();
@@ -566,6 +566,7 @@
         }
         function startGameUI() {
             clearPlayerThoughts();
+            lastVignetteHealth = Number(player.hp) || 100;
             document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
             const isOnline = pendingMode === 'online' || pendingMode === 'online-create';
             updateDesktopPresence(`${isOnline ? 'Playing multiplayer' : 'Surviving solo'} · Day ${dayCount}`);
