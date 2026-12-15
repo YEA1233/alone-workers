@@ -60,7 +60,6 @@ npm version "$VERSION" --no-git-tag-version
 git add package.json package-lock.json
 git commit \
     -m "chore(desktop): release $TAG" \
-    -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 git tag -a "$TAG" -m "Desktop release $TAG"
 git push origin main
 git push origin "refs/tags/$TAG"
